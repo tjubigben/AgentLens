@@ -21,6 +21,7 @@ type Result = {
 };
 type Props = {
   sources: Source[];
+  updateSources: (sources: Source[]) => void;
   close: () => void;
   reload: () => Promise<unknown>;
   done: (selected: Group[]) => void;
@@ -28,7 +29,13 @@ type Props = {
 function toggle<T>(a: T[], v: T) {
   return a.includes(v) ? a.filter((x) => x !== v) : [...a, v];
 }
-export function Scanner({ sources, close, reload, done }: Props) {
+export function Scanner({
+  sources,
+  close,
+  reload,
+  done,
+  updateSources,
+}: Props) {
   const [mask, setMask] = useState(
     () => Number(localStorage.getItem("scan-mask")) || 15,
   );
@@ -96,9 +103,10 @@ export function Scanner({ sources, close, reload, done }: Props) {
   }
   function add() {
     run(async () => {
-      const dir = await invoke<string | null>("choose_scan_path");
-      if (dir) {
-        await reload();
+      const added = await invoke<[string, Source[]] | null>("choose_scan_path");
+      if (added) {
+        const [dir, next] = added;
+        updateSources(next);
         pathsSet((p) => Array.from(new Set([...p, dir])));
       }
     });

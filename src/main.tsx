@@ -1014,6 +1014,7 @@ function App() {
         go={setPage}
         loading={loading || busy}
         reload={reload}
+        updateSources={(sources) => setData((prev) => ({ ...prev, sources }))}
         info={() => show({ type: "info" })}
         add={add}
         remove={(key) => show({ type: "remove", key })}

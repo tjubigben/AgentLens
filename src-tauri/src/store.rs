@@ -1,3 +1,5 @@
+#[path = "finder.rs"]
+mod finder;
 #[path = "resources.rs"]
 pub mod resources;
 use anyhow::{ensure, Context, Result};
@@ -47,6 +49,9 @@ pub struct Store {
     pub db: Connection,
     home: PathBuf,
     notes: PathBuf,
+    // Only the immediately following snapshot can reuse discovery. File content
+    // and authorization are always rebuilt from the filesystem.
+    pending: BTreeMap<String, Vec<PathBuf>>,
     pub allowed: BTreeSet<String>,
 }
 fn string(p: &Path) -> String {
@@ -96,35 +101,34 @@ fn skip(p: &Path) -> bool {
 fn walk(
     base: &Path,
     warn: &mut Vec<String>,
-    registered: Option<&BTreeMap<String, String>>,
+    blocked: &BTreeSet<PathBuf>,
+    mask: u8,
+    cached: Option<Vec<PathBuf>>,
 ) -> Vec<PathBuf> {
     if base.canonicalize().ok().as_deref() != Some(base) {
         warn.push(format!("目录无法访问或路径已变化：{}", base.display()));
         return vec![];
     }
-    let mut found = vec![];
-    for ent in WalkDir::new(base)
-        .follow_links(false)
-        .into_iter()
-        .filter_entry(|e| {
-            if e.depth() == 0 || !e.file_type().is_dir() {
-                return true;
-            }
-            if registered.is_some_and(|roots| roots.contains_key(&string(e.path()))) {
-                return false;
-            }
-            !skip(e.path())
-        })
-    {
-        match ent {
-            Ok(e) if e.file_type().is_file() && (is_rule(e.path()) || is_skill(e.path())) => {
-                found.push(e.into_path())
-            }
-            Err(e) if warn.len() < 32 => warn.push(e.to_string()),
-            _ => {}
-        }
+    if let Some(mut paths) = cached {
+        paths.retain(|p| {
+            p.starts_with(base)
+                && !p
+                    .ancestors()
+                    .skip(1)
+                    .take_while(|a| *a != base)
+                    .any(|a| blocked.contains(a))
+        });
+        return paths;
     }
-    found
+    finder::discover(
+        base,
+        blocked,
+        mask,
+        &std::sync::atomic::AtomicBool::new(false),
+        |_| {},
+        warn,
+    )
+    .0
 }
 fn git_root(path: &Path, limit: &Path) -> Option<PathBuf> {
     path.ancestors()
@@ -192,6 +196,7 @@ impl Store {
             db,
             notes: path.parent().unwrap().join("notes"),
             home,
+            pending: BTreeMap::new(),
             allowed: BTreeSet::new(),
         })
     }
@@ -213,7 +218,7 @@ impl Store {
             "请选择具体项目目录。个人规则请从侧栏单独启用。"
         );
         let mut warnings = vec![];
-        let hits = walk(&dir, &mut warnings, None);
+        let hits = walk(&dir, &mut warnings, &BTreeSet::new(), RULE | SKILL, None);
         let available = hits.iter().any(|p| {
             !p.strip_prefix(&dir)
                 .is_ok_and(|rel| rel.starts_with("outputs"))
@@ -233,6 +238,7 @@ impl Store {
         )?;
         tx.execute("DELETE FROM excluded_roots WHERE root=?1", [string(&dir)])?;
         tx.commit()?;
+        self.pending.insert(string(&dir), hits);
         Ok(owner)
     }
     pub fn hide_memory(&mut self, path: &str, hidden: bool) -> Result<()> {
@@ -289,13 +295,14 @@ impl Store {
             .query_map([], |r| r.get::<_, String>(0))?
             .collect::<rusqlite::Result<Vec<_>>>()?;
         resources.retain(|r| r.kind != "memory" || !hidden_memory.contains(&r.path));
-        let mut boundaries = roots.clone();
+        let mut boundaries: BTreeSet<PathBuf> = roots.keys().map(PathBuf::from).collect();
+        let mut pending = std::mem::take(&mut self.pending);
         for dir in self
             .db
             .prepare("SELECT root FROM excluded_roots")?
             .query_map([], |r| r.get::<_, String>(0))?
         {
-            boundaries.insert(dir?, String::new());
+            boundaries.insert(PathBuf::from(dir?));
         }
         let masks = self
             .db
@@ -323,7 +330,7 @@ impl Store {
             watched.push(base.clone());
             let mut info = BTreeMap::new();
             let mask = masks.get(base).copied().unwrap_or(RULE);
-            for path in walk(root, &mut warnings, Some(&boundaries)) {
+            for path in walk(root, &mut warnings, &boundaries, mask, pending.remove(base)) {
                 if path.parent() == Some(personal.as_path()) {
                     continue;
                 }

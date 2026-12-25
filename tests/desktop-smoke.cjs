@@ -116,6 +116,7 @@ const assert = require("node:assert/strict");
         },
       ];
       window.snapshots = 0;
+      const added = "/Users/demo/more";
       window.__TAURI_INTERNALS__ = {
         metadata: { currentWindow: { label: "main" } },
         transformCallback: (f) => {
@@ -127,6 +128,16 @@ const assert = require("node:assert/strict");
           if (cmd === "plugin:event|listen") {
             events[args.event] = cb[args.handler];
             return args.handler;
+          }
+          if (cmd === "choose_scan_path") {
+            sources.push({
+              id: added,
+              path: added,
+              label: "更多示例",
+              mask: 3,
+              custom: true,
+            });
+            return [added, structuredClone(sources)];
           }
           if (cmd === "snapshot") window.snapshots++;
           if (cmd === "snapshot")
@@ -142,7 +153,11 @@ const assert = require("node:assert/strict");
               recent: [],
             });
           if (cmd === "scan_resources") {
-            if (!args.sources.includes(root) || args.mask !== 15)
+            if (
+              !args.sources.includes(root) ||
+              !args.sources.includes(added) ||
+              args.mask !== 15
+            )
               throw Error("scan options");
             return {
               groups: [
@@ -236,6 +251,15 @@ const assert = require("node:assert/strict");
     await click("选择项目目录");
     await page.locator(".getting").waitFor({ state: "hidden" });
     await click("全局扫描");
+    const before = await page.evaluate(() => window.snapshots);
+    await click("添加扫描目录");
+    const added = page
+      .locator(".choices label")
+      .filter({ hasText: "更多示例" })
+      .locator("input");
+    await added.waitFor();
+    assert.ok(await added.isChecked());
+    assert.equal(await page.evaluate(() => window.snapshots), before);
     await screen("scan03");
     await click("开始扫描");
     await click("导入所选");

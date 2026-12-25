@@ -3,7 +3,7 @@ use std::sync::{
     atomic::{AtomicBool, Ordering},
     Arc,
 };
-use store::resources::{Candidate, Scan};
+use store::resources::{Candidate, Scan, Source};
 #[derive(Default)]
 struct Scanner(Arc<AtomicBool>);
 
@@ -166,22 +166,26 @@ async fn save_rule(
     use_workspace(app, move |w, _| w.store.save(&path, &expected, &text)).await
 }
 #[tauri::command]
-async fn choose_scan_path(app: AppHandle) -> Result<Option<String>, String> {
+async fn choose_scan_path(app: AppHandle) -> Result<Option<(String, Vec<Source>)>, String> {
     let dialog = app.dialog().file().set_title("选择全局扫描目录");
     let picked = tauri::async_runtime::spawn_blocking(move || dialog.blocking_pick_folder())
         .await
         .map_err(|e| e.to_string())?;
     let Some(p) = picked else { return Ok(None) };
     let dir = p.into_path().map_err(|e| e.to_string())?;
-    use_workspace(app, move |w, _| w.store.scan_dir(&dir).map(Some)).await
+    use_workspace(app, move |w, _| {
+        let id = w.store.scan_dir(&dir)?;
+        Ok(Some((id, w.store.sources()?)))
+    })
+    .await
 }
 #[tauri::command]
-async fn forget_scan_path(app: AppHandle, path: String) -> Result<(), String> {
+async fn forget_scan_path(app: AppHandle, path: String) -> Result<Vec<Source>, String> {
     use_workspace(app, move |w, _| {
         w.store
             .db
             .execute("DELETE FROM scan_paths WHERE path=?1", [path])?;
-        Ok(())
+        w.store.sources()
     })
     .await
 }

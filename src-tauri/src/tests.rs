@@ -383,3 +383,85 @@ fn internal_memory_count_is_only_returned_on_explicit_scan() {
         .unwrap()
         .contains("private-content"));
 }
+
+#[test]
+fn preview_paths_are_single_use_and_revalidated() {
+    let temp = tempdir().unwrap();
+    let h = temp.path().canonicalize().unwrap();
+    let project = h.join("project");
+    fs::create_dir_all(project.join(".git")).unwrap();
+    let mut s = Store::open(h.clone(), &h.join("db")).unwrap();
+    rule(&project, "before");
+    let replaced = rule(&project.join("sub"), "sub");
+    let gone = rule(&project.join("old"), "old");
+    let key = s.scan_dir(&project).unwrap();
+    let groups = scan(&s, std::slice::from_ref(&key), 3);
+    assert_eq!(groups[0].rules, 3);
+    assert!(serde_json::to_value(&groups).unwrap()[0]
+        .get("paths")
+        .is_none());
+    rule(&project, "after");
+    fs::remove_file(gone).unwrap();
+    fs::remove_file(&replaced).unwrap();
+    std::os::unix::fs::symlink(rule(&h.join("outside"), "outside"), &replaced).unwrap();
+    rule(&project.join("new"), "new");
+    s.import(&groups, &[key]).unwrap();
+    let now = s.load().unwrap();
+    assert_eq!(now.files.len(), 1);
+    assert_eq!(now.files[0].text, "after");
+    assert!(!s.allowed.contains(&replaced));
+    assert_eq!(now.warnings.len(), 2);
+    let next = s.load().unwrap();
+    assert_eq!(next.files.len(), 2);
+    assert!(next.files.iter().any(|d| d.text == "new"));
+}
+#[test]
+fn partial_rescan_preserves_existing_types() {
+    let temp = tempdir().unwrap();
+    let h = temp.path().canonicalize().unwrap();
+    let d = h.join("demo");
+    let mut s = Store::open(h.clone(), &h.join("db")).unwrap();
+    rule(&d, "rule");
+    let skill = d.join(".agents/skills/demo");
+    fs::create_dir_all(&skill).unwrap();
+    fs::write(skill.join("SKILL.md"), "demo").unwrap();
+    s.add(&d).unwrap();
+    let initial = s.load().unwrap();
+    assert_eq!((initial.files.len(), initial.resources.len()), (1, 1));
+    let paths = vec![s.scan_dir(&d).unwrap()];
+    for mask in [1, 2] {
+        let groups = scan(&s, &paths, mask);
+        s.import(&groups, &paths).unwrap();
+        let loaded = s.load().unwrap();
+        assert_eq!((loaded.files.len(), loaded.resources.len()), (1, 1));
+    }
+}
+#[test]
+fn overlap_scans_once_and_explicit_skipped_subtree_is_available() {
+    use std::sync::atomic::{AtomicBool, AtomicUsize, Ordering};
+    let temp = tempdir().unwrap();
+    let h = temp.path().canonicalize().unwrap();
+    let d = h.join("code");
+    let mut s = Store::open(h.clone(), &h.join("db")).unwrap();
+    let sub = d.join("project");
+    rule(&sub, "one");
+    let skipped = d.join("build/demo");
+    rule(&skipped, "two");
+    let parent = s.scan_dir(&d).unwrap();
+    let child = s.scan_dir(&sub).unwrap();
+    let explicit = s.scan_dir(&skipped).unwrap();
+    let count = AtomicUsize::new(0);
+    let run = |paths: &[String]| {
+        let groups = s
+            .scan(paths, 1, &AtomicBool::new(false), |_, n| {
+                count.store(n, Ordering::Relaxed);
+            })
+            .unwrap()
+            .groups;
+        (groups.len(), count.load(Ordering::Relaxed))
+    };
+    let single = run(std::slice::from_ref(&parent));
+    assert_eq!(single.0, 1);
+    assert_eq!(run(&[parent.clone(), child.clone()]), single);
+    assert_eq!(run(&[parent, child, explicit]).0, 2);
+}

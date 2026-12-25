@@ -211,6 +211,8 @@ pub struct Candidate {
     pub known: bool,
     #[serde(skip)]
     pub mask: u8,
+    #[serde(skip)]
+    paths: BTreeMap<String, Vec<PathBuf>>,
 }
 #[derive(Serialize)]
 pub struct Scan {
@@ -317,7 +319,7 @@ impl Store {
         source_ids: &[String],
         mask: u8,
         cancel: &AtomicBool,
-        progress: impl Fn(&str, usize),
+        progress: impl Fn(&str, usize) + Sync,
     ) -> Result<Scan> {
         let mut warnings = vec![];
         let mut groups = vec![];
@@ -328,6 +330,11 @@ impl Store {
         let removed = stmt
             .query_map([], |r| r.get(0))?
             .collect::<rusqlite::Result<BTreeSet<String>>>()?;
+        let blocked: BTreeSet<_> = [".codex", ".agents", "Library", ".Trash"]
+            .iter()
+            .map(|d| self.home.join(d))
+            .collect();
+        let mut covered = Vec::<PathBuf>::new();
         for src in self.sources()? {
             if !source_ids.contains(&src.id) || mask & src.mask == 0 {
                 continue;
@@ -378,39 +385,34 @@ impl Store {
                 continue;
             }
             ensure!(base.canonicalize()? == base, "扫描目录已变化");
-            for entry in WalkDir::new(base)
-                .follow_links(false)
-                .into_iter()
-                .filter_entry(|e| {
-                    if e.depth() == 0 {
-                        return true;
-                    }
-                    let p = e.path();
-                    !skip(p)
-                        && p != self.home.join(".codex")
-                        && p != self.home.join(".agents")
-                        && p != self.home.join("Library")
-                        && p != self.home.join(".Trash")
-                })
-            {
+            // Sources are sorted parent first. Explicit roots inside excluded
+            // directories still need their own pass.
+            if covered.iter().any(|outer| {
+                base.starts_with(outer)
+                    && base
+                        .ancestors()
+                        .take_while(|a| *a != outer.as_path())
+                        .all(|a| !skip(a) && !blocked.contains(a))
+            }) {
+                continue;
+            }
+            let before = warnings.len();
+            let (hits, checked) = finder::discover(
+                base,
+                &blocked,
+                mask,
+                cancel,
+                |i| progress(&src.label, n + i),
+                &mut warnings,
+            );
+            if before == warnings.len() && before < 32 {
+                covered.push(base.to_path_buf());
+            }
+            n += checked;
+            progress(&src.label, n);
+            for p in &hits {
                 ensure!(!cancel.load(Ordering::Relaxed), "已取消扫描");
-                n += 1;
-                if n % 3000 == 0 {
-                    progress(&src.label, n)
-                }
-                let e = match entry {
-                    Ok(e) => e,
-                    Err(e) => {
-                        if warnings.len() < 32 {
-                            warnings.push(e.to_string())
-                        }
-                        continue;
-                    }
-                };
-                let p = e.path();
-                if !e.file_type().is_file() {
-                    continue;
-                }
+                let p = p.as_path();
                 let rule = is_rule(p) && mask & RULE != 0;
                 if !rule && !(is_skill(p) && mask & SKILL != 0) {
                     continue;
@@ -462,6 +464,10 @@ impl Store {
                     mask: mask & (RULE | SKILL),
                     ..Default::default()
                 });
+                g.paths
+                    .entry(string(&root))
+                    .or_default()
+                    .push(p.to_path_buf());
                 if g.roots.insert(string(&root)) {
                     let saved:u8=self.db.query_row("SELECT COALESCE((SELECT COALESCE((SELECT mask FROM project_types WHERE root=?1),1) FROM projects WHERE root=?1),0)",[string(&root)],|r|r.get(0))?;
                     g.known &= (saved & g.mask) == g.mask && !g.removed;
@@ -512,6 +518,7 @@ impl Store {
             "扫描结果已失效，请重新扫描"
         );
         let tx = self.db.transaction()?;
+        let mut pending = BTreeMap::new();
         for g in groups {
             let selected = keys.contains(&g.key);
             if g.roots.is_empty() {
@@ -547,11 +554,18 @@ impl Store {
                     "INSERT OR REPLACE INTO project_types VALUES(?1,?2)",
                     params![root, old | g.mask],
                 )?;
+                // A partial scan cannot supply previously enabled resource types.
+                if old & !g.mask == 0 {
+                    if let Some(paths) = g.paths.get(root) {
+                        pending.insert(root.clone(), paths.clone());
+                    }
+                }
                 tx.execute("DELETE FROM hidden WHERE owner=?1", [&g.key])?;
                 tx.execute("DELETE FROM excluded_roots WHERE root=?1", [root])?;
             }
         }
         tx.commit()?;
+        self.pending = pending;
         self.allowed.clear();
         Ok(())
     }

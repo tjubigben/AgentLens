@@ -55,6 +55,7 @@ import { version } from "../package.json";
 import "./dashboard.css";
 type Props = {
   data: Snapshot;
+  updateSources: (sources: Snapshot["sources"]) => void;
   page: Page;
   go: (p: Page) => void;
   loading: boolean;
@@ -916,10 +917,17 @@ export function Desktop(props: Props) {
                   disabled={loading}
                   onClick={async () => {
                     try {
-                      await (s.custom
-                        ? invoke("forget_scan_path", { path: s.path })
-                        : invoke("disable_source", { id: s.id }));
-                      await reload();
+                      if (s.custom) {
+                        props.updateSources(
+                          await invoke<Snapshot["sources"]>(
+                            "forget_scan_path",
+                            { path: s.path },
+                          ),
+                        );
+                      } else {
+                        await invoke("disable_source", { id: s.id });
+                        await reload();
+                      }
                       notify(
                         s.custom
                           ? "已移出扫描范围，已导入的项目不变"
@@ -1134,6 +1142,7 @@ export function Desktop(props: Props) {
         {scan && (
           <Scanner
             sources={data.sources}
+            updateSources={props.updateSources}
             close={() => setScan(false)}
             reload={reload}
             done={(groups) => {
