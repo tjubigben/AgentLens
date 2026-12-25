@@ -18,7 +18,6 @@ import {
   UserRound,
   FileText,
   Plus,
-  CircleMinus,
   ChevronsDownUp,
   Undo2,
   Laptop,
@@ -58,6 +57,7 @@ import {
 import "./style.css";
 import "./start.css";
 import { About } from "./Welcome";
+import { RemoveProjectButton } from "./RemoveProjectButton";
 import { Desktop } from "./Desktop";
 import type { Page } from "./resources";
 
@@ -65,7 +65,6 @@ type Draft = { base: string; text: string };
 type Tab = "view" | "raw" | "trees" | "history" | "edit";
 type Popup =
   | { type: "info" | "removed" | "combined" | "quit" }
-  | { type: "remove"; key: string }
   | {
       type: "diff";
       title: string;
@@ -344,6 +343,9 @@ function App() {
       await reload();
     });
   }
+  function removeProject(key: string) {
+    hide(key, true);
+  }
   function hide(key: string, hidden: boolean) {
     action(async () => {
       await invoke("set_hidden", { key, hidden });
@@ -487,13 +489,13 @@ function App() {
                     <span className="clip">{title}</span>
                     <small>{list.length}</small>
                   </button>
-                  <button
-                    title={"从看板移除 " + title}
-                    className="removeProject"
-                    onClick={() => show({ type: "remove", key })}
-                  >
-                    <CircleMinus size={15} />
-                  </button>
+                  <RemoveProjectButton
+                    project={key}
+                    data={data}
+                    variant="tree"
+                    disabled={loading || busy}
+                    onRemove={removeProject}
+                  />
                 </div>
                 {open && (
                   <div className="sub">
@@ -919,29 +921,6 @@ function App() {
           {target && <Combined nodes={nodes} target={target} />}
         </Modal>
       );
-    if (p.type === "remove")
-      return (
-        <Modal compact title="从看板移除项目？" close={close}>
-          <div className="projectPath">
-            <b>{tail(p.key)}</b>
-            <small>{p.key}</small>
-          </div>
-          <p>
-            将隐藏该项目的 {files.filter((f) => f.key === p.key).length}{" "}
-            份规则、项目技能和相关工作树。移除记录保存在本机，可随时恢复。磁盘文件不会删除。
-          </p>
-          <div className="actions">
-            {cancel}
-            <button
-              className="primary"
-              disabled={busy}
-              onClick={() => hide(p.key, true)}
-            >
-              从看板移除
-            </button>
-          </div>
-        </Modal>
-      );
     if (p.type === "removed")
       return (
         <Modal title="已移除的项目" close={close}>
@@ -1021,7 +1000,7 @@ function App() {
         updateSources={(sources) => setData((prev) => ({ ...prev, sources }))}
         info={() => show({ type: "info" })}
         add={add}
-        remove={(key) => show({ type: "remove", key })}
+        remove={removeProject}
         removed={() => show({ type: "removed" })}
         scan={scan}
         setScan={setScan}

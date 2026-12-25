@@ -20,7 +20,6 @@ import {
   RefreshCw,
   Info,
   Archive,
-  CircleMinus,
   ShieldCheck,
   Server,
   X,
@@ -49,6 +48,7 @@ import {
   origin,
 } from "./resources";
 import { Tile, Badge, skin, icons, Art } from "./Tiles";
+import { RemoveProjectButton } from "./RemoveProjectButton";
 import { Scanner } from "./Scanner";
 import { Modal } from "./Panels";
 import { MemoryEditor } from "./MemoryEditor";
@@ -626,10 +626,13 @@ export function Desktop(props: Props) {
             }
           >
             {tree && context && (
-              <button className="btn" onClick={() => props.remove(context)}>
-                <Archive />
-                移除项目
-              </button>
+              <RemoveProjectButton
+                project={context}
+                data={data}
+                variant="catalog"
+                disabled={loading}
+                onRemove={props.remove}
+              />
             )}
           </Heading>
           {tree && !context ? (
@@ -1108,16 +1111,13 @@ export function Desktop(props: Props) {
                 {ps.slice(0, 4).map((x) => (
                   <div key={x.key} className="shortcut">
                     {projectLink(x)}
-                    <button
-                      type="button"
-                      className="removeShortcut"
-                      title={"从看板移除项目 · " + short(x.key)}
-                      aria-label={"移除项目 " + tail(x.key)}
+                    <RemoveProjectButton
+                      project={x.key}
+                      data={data}
+                      variant="shortcut"
                       disabled={loading}
-                      onClick={() => props.remove(x.key)}
-                    >
-                      <CircleMinus />
-                    </button>
+                      onRemove={props.remove}
+                    />
                   </div>
                 ))}
                 <button className="plink" disabled={loading} onClick={add}>

@@ -1373,16 +1373,27 @@ small {
   line-height: 1.75;
   margin: 12px 0;
 }
-.classic .projectPath {
-  padding: 13px 15px;
-  background: var(--bg);
-  border: 1px solid var(--line);
-  border-radius: 9px;
+.projectHint {
+  position: fixed;
+  z-index: 60;
+  pointer-events: none;
+  width: max-content;
+  max-width: min(350px, calc(100vw - 20px));
+  padding: 11px 14px;
+  border-radius: 10px;
+  background: #1e2c47;
+  box-shadow: 0 6px 20px #14254329;
+  color: #e2e9f7;
+  font-size: 12px;
+  line-height: 1.7;
   overflow-wrap: anywhere;
 }
-.classic .projectPath small {
+.projectHint strong {
   display: block;
-  margin-top: 3px;
+  color: white;
+  margin-bottom: 3px;
+  font-size: 13px;
+  font-weight: 600;
 }
 .classic .projectModal .draftNote {
   background: #fff6df;
