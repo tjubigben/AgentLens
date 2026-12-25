@@ -2,6 +2,14 @@
 
 AgentLens 是一个本地 macOS 客户端，用于管理 Codex 规则和本地记忆，并只读查看 Skills 和 MCP 配置。在同一窗口中浏览项目树、规则原文和加载地图。支持 Apple 芯片和 Intel Mac，最低系统版本为 macOS 12。
 
+## 下载安装包
+
+[**下载 AgentLens v0.3.6（macOS 通用版 DMG）**](https://github.com/tjubigben/AgentLens/releases/download/v0.3.6/AgentLens-0.3.6-universal.dmg) · [SHA-256 校验文件](https://github.com/tjubigben/AgentLens/releases/download/v0.3.6/AgentLens-0.3.6-universal.dmg.sha256)
+
+仓库目前为私有。请先在浏览器中登录有仓库访问权限的 GitHub 账号，再点击下载链接。
+
+[最新发布](https://github.com/tjubigben/AgentLens/releases/latest) · [全部版本](https://github.com/tjubigben/AgentLens/releases) · [v0.2.0 和 v0.1.0 安装包](https://github.com/tjubigben/AgentLens/releases/tag/macos-installers-archive)
+
 ## 安装和首次使用
 
 1. 双击 `AgentLens-0.3.6-universal.dmg`，将 AgentLens 拖进「应用程序」文件夹。推出磁盘映像，从「应用程序」打开 AgentLens。无需安装开发工具或运行 Web 服务。
