@@ -8,6 +8,7 @@ import remarkGfm from "remark-gfm";
 import {
   LucideIcon,
   PanelLeft,
+  FolderTree,
   Search,
   RotateCw,
   Folder,
@@ -111,6 +112,7 @@ function ib(title: string, Icon: LucideIcon, action: () => void) {
   );
 }
 function App() {
+  const [fold, setFold] = useState(false);
   const [page, setPage] = useState<Page>("home");
   const [globalSearch, searchAll] = useState(false);
   const [scan, setScan] = useState(false);
@@ -1007,8 +1009,10 @@ function App() {
     );
   }
   return (
-    <>
+    <div className={page === "rule" ? "withRules" : undefined}>
       <Desktop
+        fold={fold}
+        toggleMenu={() => setFold(!fold)}
         data={data}
         page={page}
         go={setPage}
@@ -1038,8 +1042,11 @@ function App() {
       {page === "rule" && (
         <div className="classic ruleDock" inert={scan || globalSearch}>
           <header>
+            {ib(fold ? "展开边栏" : "折叠边栏", PanelLeft, () =>
+              setFold(!fold),
+            )}
             <strong>规则管理</strong>
-            {ib("切换项目栏", PanelLeft, () => {
+            {ib("切换项目栏", FolderTree, () => {
               if (search) clearSearch();
               else collapse(!collapsed);
               setFocus(false);
@@ -1147,7 +1154,7 @@ function App() {
           )
         )}
       </div>
-    </>
+    </div>
   );
 }
 createRoot(document.getElementById("root")!).render(<App />);

@@ -20,6 +20,7 @@ import {
   RefreshCw,
   Info,
   Archive,
+  CircleMinus,
   ShieldCheck,
   Server,
   X,
@@ -54,6 +55,8 @@ import { MemoryEditor } from "./MemoryEditor";
 import { version } from "../package.json";
 import "./dashboard.css";
 type Props = {
+  fold: boolean;
+  toggleMenu: () => void;
   data: Snapshot;
   updateSources: (sources: Snapshot["sources"]) => void;
   page: Page;
@@ -194,6 +197,7 @@ function inBatch(r: Item, g: Group) {
 export function Desktop(props: Props) {
   const {
     page,
+    fold,
     data,
     setSearch,
     search,
@@ -212,8 +216,7 @@ export function Desktop(props: Props) {
     [scope, S] = useState(""),
     [kind, K] = useState<Kind | "">(""),
     [id, ID] = useState(""),
-    [filter, Filter] = useState(""),
-    [fold, F] = useState(false);
+    [filter, Filter] = useState("");
   const [term, setTerm] = useState(""),
     [searchKind, setSearchKind] = useState<Kind | "">(""),
     [batch, Batch] = useState<Group[]>([]);
@@ -241,6 +244,9 @@ export function Desktop(props: Props) {
         .sort((a, b) => b.count - a.count || a.key.localeCompare(b.key)),
     [shown, data],
   );
+  useEffect(() => {
+    if (project && !data.projects.includes(project)) P("");
+  }, [data.projects, project]);
   const dups = useMemo(() => duplicates(shown), [shown]);
   const stamp = useMemo(() => new Date().toTimeString().slice(0, 5), [data]);
   const tree = page === "projects",
@@ -249,7 +255,7 @@ export function Desktop(props: Props) {
       : project;
   const target = shown.filter(
     (r) =>
-      (!context || r.key === context) &&
+      (context ? r.key === context : !tree) &&
       (!batch.length || batch.some((g) => inBatch(r, g))),
   );
   const pageKind = kinds.find((k) => k === page) || kind;
@@ -316,17 +322,31 @@ export function Desktop(props: Props) {
       .querySelector(".hub .scroll .picked")
       ?.scrollIntoView({ block: "nearest" });
   }, [page, active?.id]);
-  function nav(t: Page, title: string, I: LucideIcon, n?: number) {
+  function nav(
+    t: Page,
+    title: string,
+    I: LucideIcon,
+    n?: number,
+    hint?: string,
+  ) {
     return (
       <button
         key={t}
-        className={"nav " + (page === t ? "sel" : "")}
-        title={title}
+        className={
+          "nav " +
+          (page === t ? "sel " : "") +
+          (hint && !fold ? "explained" : "")
+        }
+        title={hint ? title + " · " + hint : title}
+        aria-current={page === t ? "page" : undefined}
         aria-label={title}
         onClick={() => go(t)}
       >
         <I />
-        <span>{title}</span>
+        <span>
+          {title}
+          {hint && <small>{hint}</small>}
+        </span>
         {n !== undefined && <small>{n}</small>}
       </button>
     );
@@ -582,7 +602,7 @@ export function Desktop(props: Props) {
         {tree && (
           <div className="projectList">
             <h3>
-              项目 <small>{ps.length}</small>
+              项目管理 <small>{ps.length}</small>
             </h3>
             {ps.map(projectLink)}
             <button className="btn full" disabled={loading} onClick={add}>
@@ -598,11 +618,11 @@ export function Desktop(props: Props) {
         )}
         <div className="page" key={context}>
           <Heading
-            title={tree ? (context ? tail(context) : "暂无项目") : "资源目录"}
+            title={tree ? (context ? tail(context) : "暂无项目") : "全部资源"}
             sub={
               tree
                 ? short(context) || "选择本地项目或通过全局扫描导入。"
-                : "按目录和来源浏览本机资源"
+                : "跨项目和个人来源搜索规则、记忆、Skills 和 MCP 服务"
             }
           >
             {tree && context && (
@@ -612,55 +632,77 @@ export function Desktop(props: Props) {
               </button>
             )}
           </Heading>
-          {!!batch.length && (
-            <div className="hint batch">
-              <CheckCircle2 />
-              本次扫描所选
-              <div className="spacer" />
-              <button className="link" onClick={() => go("all")}>
-                显示全部资源
-              </button>
-            </div>
-          )}
-          {pills(target, kind, K)}
-          <div className="line toolbar">
-            {findBox(q, Q)}
-            {scopeSelect()}
-            {!tree && projectSelect()}
-            <div className="spacer" />
-            <small>{list.length} 项</small>
-          </div>
-          <section className="panel table">
-            <div className="labels">
-              <span>资源名称与路径</span>
-              <span>类型</span>
-              <span>作用域</span>
-              <span>修改时间</span>
-              <span />
-            </div>
-            {list.map((r) => (
-              <button
-                key={r.id}
-                onClick={() => details(r, false, q)}
-                title={r.path}
-              >
-                <div className="inline">
-                  <Tile k={r.kind} />
-                  <span className="grow">
-                    <b>{r.name}</b>
-                    <small>{short(r.path)}</small>
-                  </span>
+          {tree && !context ? (
+            <section className="panel empty">
+              <FolderOpen />
+              {data.removed.length
+                ? "可以恢复已移除的项目，或添加新项目。"
+                : "添加项目后，可在这里查看它的规则和技能。"}
+              <div className="line">
+                {!!data.removed.length && (
+                  <button className="btn" onClick={props.removed}>
+                    恢复项目
+                  </button>
+                )}
+                <button className="primary" disabled={loading} onClick={add}>
+                  <Plus />
+                  添加项目
+                </button>
+              </div>
+            </section>
+          ) : (
+            <>
+              {!!batch.length && (
+                <div className="hint batch">
+                  <CheckCircle2 />
+                  本次扫描所选
+                  <div className="spacer" />
+                  <button className="link" onClick={() => go("all")}>
+                    显示全部资源
+                  </button>
                 </div>
-                <span>
-                  <Badge k={r.kind} />
-                </span>
-                <span>{r.scope}</span>
-                <time>{formatTime(r.time)}</time>
-                <ChevronRight />
-              </button>
-            ))}
-            {!list.length && empty()}
-          </section>
+              )}
+              {pills(target, kind, K)}
+              <div className="line toolbar">
+                {findBox(q, Q)}
+                {scopeSelect()}
+                {!tree && projectSelect()}
+                <div className="spacer" />
+                <small>{list.length} 项</small>
+              </div>
+              <section className="panel table">
+                <div className="labels">
+                  <span>资源名称与路径</span>
+                  <span>类型</span>
+                  <span>作用域</span>
+                  <span>修改时间</span>
+                  <span />
+                </div>
+                {list.map((r) => (
+                  <button
+                    key={r.id}
+                    onClick={() => details(r, false, q)}
+                    title={r.path}
+                  >
+                    <div className="inline">
+                      <Tile k={r.kind} />
+                      <span className="grow">
+                        <b>{r.name}</b>
+                        <small>{short(r.path)}</small>
+                      </span>
+                    </div>
+                    <span>
+                      <Badge k={r.kind} />
+                    </span>
+                    <span>{r.scope}</span>
+                    <time>{formatTime(r.time)}</time>
+                    <ChevronRight />
+                  </button>
+                ))}
+                {!list.length && empty()}
+              </section>
+            </>
+          )}
         </div>
       </div>
     );
@@ -1032,10 +1074,7 @@ export function Desktop(props: Props) {
   return (
     <>
       <div className="hub">
-        <div
-          inert={scan || search}
-          className={"shell " + (fold || page === "rule" ? "fold" : "")}
-        >
+        <div inert={scan || search} className={"shell " + (fold ? "fold" : "")}>
           <aside className="sidebar">
             <button
               className="brand"
@@ -1047,8 +1086,14 @@ export function Desktop(props: Props) {
             </button>
             <nav>
               {nav("home", "总览", LayoutDashboard)}
-              {nav("projects", "项目空间", FolderGit2, ps.length)}
-              {nav("all", "资源目录", Layers3)}
+              {nav(
+                "projects",
+                "项目管理",
+                FolderGit2,
+                ps.length,
+                "查看项目及工作树",
+              )}
+              {nav("all", "全部资源", Layers3, undefined, "跨项目搜索与筛选")}
               <h6>资源管理</h6>
               {kinds.map((k) =>
                 nav(
@@ -1060,7 +1105,21 @@ export function Desktop(props: Props) {
               )}
               <div className="quick">
                 <h6>项目快捷入口</h6>
-                {ps.slice(0, 4).map(projectLink)}
+                {ps.slice(0, 4).map((x) => (
+                  <div key={x.key} className="shortcut">
+                    {projectLink(x)}
+                    <button
+                      type="button"
+                      className="removeShortcut"
+                      title={"从看板移除项目 · " + short(x.key)}
+                      aria-label={"移除项目 " + tail(x.key)}
+                      disabled={loading}
+                      onClick={() => props.remove(x.key)}
+                    >
+                      <CircleMinus />
+                    </button>
+                  </div>
+                ))}
                 <button className="plink" disabled={loading} onClick={add}>
                   <Plus />
                   添加项目
@@ -1088,8 +1147,8 @@ export function Desktop(props: Props) {
               <header>
                 <button
                   className="icon collapse"
-                  aria-label="折叠边栏"
-                  onClick={() => F(!fold)}
+                  aria-label={fold ? "展开边栏" : "折叠边栏"}
+                  onClick={props.toggleMenu}
                 >
                   <PanelLeft />
                 </button>

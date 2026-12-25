@@ -30,6 +30,7 @@ const assert = require("node:assert/strict");
     await page.addInitScript(() => {
       const root = "/Users/demo/code/test";
       let approved = false,
+        hidden = false,
         personal = false;
       const doc = (rel, text, path = root) => ({
         personal: path === "/home",
@@ -142,14 +143,21 @@ const assert = require("node:assert/strict");
           if (cmd === "snapshot") window.snapshots++;
           if (cmd === "snapshot")
             return structuredClone({
-              files: files.filter((f) => (f.personal ? personal : approved)),
+              files: files.filter((f) =>
+                f.personal ? personal : approved && !hidden,
+              ),
               personal_enabled: personal,
-              removed: [],
-              projects: approved ? [root] : [],
-              roots: approved ? [root] : [],
+              removed: hidden ? [root] : [],
+              projects: approved && !hidden ? [root] : [],
+              roots: approved && !hidden ? [root] : [],
               warnings: [],
               sources,
-              resources: [...(imported ? resources : []), ...notes],
+              resources: [
+                ...(imported
+                  ? resources.filter((r) => !hidden || r.key !== root)
+                  : []),
+                ...notes,
+              ],
               recent: [],
             });
           if (cmd === "scan_resources") {
@@ -197,6 +205,11 @@ const assert = require("node:assert/strict");
           if (cmd === "choose_project") {
             approved = true;
             return root;
+          }
+          if (cmd === "set_hidden") {
+            if (args.key !== root) throw Error("wrong project");
+            hidden = args.hidden;
+            return;
           }
           if (cmd === "set_personal") {
             personal = args.enabled;
@@ -268,10 +281,34 @@ const assert = require("node:assert/strict");
     await click("总览");
     await page.locator("#toast").waitFor({ state: "hidden", timeout: 5500 });
     await screen("home03");
-    await click("项目空间");
+    await page.getByText("查看项目及工作树").waitFor();
+    await page.getByText("跨项目搜索与筛选").waitFor();
+    const remove = page.getByRole("button", { name: "移除项目 test" });
+    await remove.click();
+    await page
+      .locator("dialog .projectPath")
+      .getByText("test", { exact: true })
+      .waitFor();
+    await screen("confirm032");
+    await click("取消");
+    assert.ok(
+      await page.getByRole("heading", { name: "资源总览" }).isVisible(),
+    );
+    await page.locator(".quick .shortcut .plink").click();
+    assert.equal(await page.locator(".catalog h1").innerText(), "test");
+    await remove.focus();
+    await page.keyboard.press("Enter");
+    await click("从看板移除");
+    await remove.waitFor({ state: "detached" });
+    assert.equal(await page.locator(".table button").count(), 0);
+    await page.getByText("暂无项目", { exact: true }).waitFor();
+    await click("已移除 1");
+    await click("恢复");
+    await remove.waitFor();
+    await click("项目管理");
     assert.equal(await page.locator(".table button").count(), 4);
     await screen("projects03");
-    await click("资源目录");
+    await click("全部资源");
     await page.locator(".toolbar input").fill("技能演示");
     assert.equal(await page.locator(".table button").count(), 2);
     await page.locator(".table button").first().click();
@@ -303,8 +340,44 @@ const assert = require("node:assert/strict");
     await click("移除记忆");
     await click("取消");
     await page.getByText("hello notes", { exact: true }).waitFor();
+    const menu = page.locator(".hub .sidebar");
+    const expandedWidth = (await menu.boundingBox()).width;
     await click("规则");
-
+    const checkMenu = async () => {
+      const m = await menu.boundingBox();
+      const r = await page.locator(".ruleDock").boundingBox();
+      assert.ok(m.width > 150 && Math.abs(m.x + m.width - r.x) < 1);
+      assert.ok(await menu.getByText("规则", { exact: true }).isVisible());
+      assert.ok(await remove.isVisible());
+      for (const sel of [
+        ".classic header",
+        ".classic .tabs",
+        ".classic .fileTitle",
+        ".classic .sideTitle",
+        ".classic .layout",
+        ".hub .nav.explained span",
+      ]) {
+        const ok = await page
+          .locator(sel)
+          .evaluateAll((els) =>
+            els.every((el) => el.scrollWidth <= el.clientWidth + 1),
+          );
+        assert.ok(ok, sel + " overflow at " + page.viewportSize().width);
+      }
+    };
+    assert.equal((await menu.boundingBox()).width, expandedWidth);
+    await checkMenu();
+    await click("折叠边栏");
+    assert.ok((await menu.boundingBox()).width < 80);
+    await click("全部资源");
+    await click("规则");
+    assert.ok((await menu.boundingBox()).width < 80);
+    await click("展开边栏");
+    await checkMenu();
+    await click("切换项目栏");
+    assert.ok(!(await page.locator(".classic .sidebar").isVisible()));
+    await checkMenu();
+    await click("切换项目栏");
     await page.locator(".project").waitFor();
     assert.equal(await page.locator(".nav.global").count(), 0);
     await click("载入个人规则");
@@ -316,6 +389,12 @@ const assert = require("node:assert/strict");
     await page.locator(".leaf").last().click();
     await page.setViewportSize({ width: 980, height: 650 });
     await screen("rule03");
+    await checkMenu();
+    for (const width of [1111, 1171, 1251, 1360, 1580]) {
+      await page.setViewportSize({ width, height: 890 });
+      await checkMenu();
+    }
+    await screen("ruleWide032");
     await page.setViewportSize({ width: 1280, height: 830 });
     assert.equal(await page.locator(".step").count(), 4);
     await click("查看组合规则");
@@ -344,7 +423,7 @@ const assert = require("node:assert/strict");
     await click("总览");
     await page.setViewportSize({ width: 980, height: 650 });
     await screen("compact03");
-    await click("资源目录");
+    await click("全部资源");
     await screen("all03");
     await page.reload();
     await page.getByText("资源总览").waitFor();

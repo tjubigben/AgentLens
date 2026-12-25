@@ -244,6 +244,24 @@
   font-variant-numeric: tabular-nums;
   color: #8491a9;
 }
+.hub .nav.explained {
+  height: 54px;
+  position: relative;
+}
+.hub .nav.explained > small {
+  position: absolute;
+  right: 12px;
+  top: calc(50% - 18px);
+}
+.hub .nav.explained span small {
+  display: block;
+  font-size: 11px;
+  color: #687891;
+  margin-top: 1px;
+}
+.hub .nav.explained.sel span small {
+  color: #536fb4;
+}
 .hub .nav.sel,
 .hub .picked {
   color: #315ce5 !important;
@@ -267,6 +285,32 @@
 .hub .plink svg {
   width: 15px;
   color: #8b9ab4;
+}
+.hub .shortcut {
+  display: flex;
+  align-items: center;
+  margin-bottom: 3px;
+}
+.hub .shortcut .plink {
+  flex: 1;
+  min-width: 0;
+  margin: 0;
+  padding-right: 4px;
+}
+.hub .removeShortcut {
+  width: 28px;
+  height: 28px;
+  flex: none;
+  color: #8292ad;
+}
+.hub .removeShortcut svg {
+  width: 15px;
+  height: 15px;
+}
+.hub .removeShortcut:hover,
+.hub .removeShortcut:focus-visible {
+  background: #fcebe9;
+  color: #ad4535;
 }
 .hub .quick small {
   display: none;
@@ -1119,7 +1163,7 @@
   .hub .page {
     padding-top: 13px;
   }
-  .hub .heading p {
+  .hub .workspace main > .page > .heading p {
     display: none;
   }
   .hub .metrics button {
@@ -1166,9 +1210,15 @@
   width: 13px;
   height: 13px;
 }
+.withRules {
+  display: flex;
+}
+.withRules > .hub {
+  flex: none;
+}
 .classic.ruleDock {
-  position: fixed;
-  inset: 0 0 0 68px;
+  flex: 1;
+  min-width: 0;
   --side: clamp(227px, 19vw, 300px);
   --right: clamp(225px, 20vw, 320px);
   background: white;
@@ -1394,11 +1444,105 @@
   .classic.ruleDock header .push {
     flex: 0;
   }
-  .classic.ruleDock .sideTitle {
-    padding-left: 9px;
-    gap: 6px;
-  }
+
   .classic.ruleDock .tabs {
     gap: 11px;
+  }
+}
+
+.hub .catalog .heading .btn {
+  flex: none;
+}
+.classic.ruleDock header {
+  white-space: nowrap;
+}
+.classic.ruleDock .fileTitle strong {
+  min-width: 0;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.classic.ruleDock .fileTitle button {
+  flex: none;
+}
+@media (max-width: 1340px) {
+  .classic.ruleDock .sidebar:not(.finder) .sideTitle {
+    padding-inline: 10px 6px;
+    gap: 4px;
+    font-size: 14px;
+  }
+  .classic.ruleDock .addProject {
+    padding-inline: 4px;
+  }
+}
+@media (max-width: 1250px) {
+  .classic.ruleDock .tabs {
+    gap: 12px;
+  }
+  .classic.ruleDock .tabs button:not(.ib) svg {
+    display: none;
+  }
+  .classic.ruleDock .tabs .ib + .ib {
+    margin-left: -6px;
+  }
+  .classic.ruleDock .fileTitle {
+    gap: 6px;
+  }
+}
+@media (max-width: 1170px) {
+  .hub .nav.explained {
+    gap: 6px;
+    padding-inline: 7px;
+  }
+  .hub .nav.explained span small {
+    font-size: 10.5px;
+  }
+  .classic.ruleDock header button.light,
+  .classic.ruleDock header button.primary {
+    padding-inline: 10px;
+  }
+  .classic.ruleDock .fileTitle .docico {
+    display: none;
+  }
+  .classic.ruleDock .fileTitle .primary {
+    padding-inline: 9px;
+  }
+  .classic.ruleDock .tabs button {
+    white-space: nowrap;
+  }
+}
+@media (max-height: 850px) {
+  .hub .sidebar .brand {
+    height: 60px;
+  }
+  .hub .sidebar .profile {
+    padding-block: 12px;
+  }
+  .hub .sidebar h6,
+  .hub .sidebar .quick h6 {
+    margin-block: 16px 6px;
+  }
+  .hub .sidebar .nav:not(.explained) {
+    height: 36px;
+  }
+}
+@media (max-height: 745px) {
+  .hub .sidebar .brand {
+    height: 50px;
+  }
+  .hub .sidebar .profile {
+    padding-block: 7px;
+    margin-top: 2px;
+  }
+  .hub .sidebar h6,
+  .hub .sidebar .quick h6 {
+    margin-block: 9px 4px;
+  }
+  .hub .sidebar .nav:not(.explained),
+  .hub .sidebar .plink {
+    height: 30px;
+  }
+  .hub .sidebar .nav.explained {
+    height: 43px;
   }
 }
