@@ -1,0 +1,34 @@
+{
+  "name": "agentlens",
+  "version": "0.3.0",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "dev": "vite",
+    "build": "tsc --noEmit && vite build",
+    "desktop": "./desktop.sh dev",
+    "package": "./package-macos.sh",
+    "test": "node --experimental-strip-types --test tests/model.test.mjs && ./desktop.sh test",
+    "check": "tsc --noEmit",
+    "preview": "vite preview",
+    "test:ui": "npm run build && node tests/desktop-smoke.cjs"
+  },
+  "dependencies": {
+    "@tauri-apps/api": "^2.0.0",
+    "diff": "9.0.0",
+    "lucide-react": "^0.577.0",
+    "react": "19.2.4",
+    "react-dom": "19.2.4",
+    "react-markdown": "^10.1.0",
+    "remark-gfm": "^4.0.1"
+  },
+  "devDependencies": {
+    "@tauri-apps/cli": "^2.0.0",
+    "@types/react": "^19.2.0",
+    "@types/react-dom": "^19.2.0",
+    "playwright-core": "1.62.1",
+    "prettier": "^3.7.0",
+    "typescript": "5.9.3",
+    "vite": "^6.4.3"
+  }
+}

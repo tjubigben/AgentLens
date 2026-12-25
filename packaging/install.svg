@@ -1,0 +1,18 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="640" height="400" viewBox="0 0 640 400">
+<defs>
+<linearGradient id="bg" x1="0" x2="0.7" y1="0" y2="1"><stop stop-color="#f3f7ff"/><stop offset="1" stop-color="#e3ecff"/></linearGradient>
+<pattern width="17" height="17" patternUnits="userSpaceOnUse" id="dots"><circle cx="2" cy="2" r="0.8" fill="#b7c9ec" opacity=".6"/></pattern>
+</defs>
+<rect width="640" height="400" fill="url(#bg)"/>
+<rect y="96" width="640" height="224" fill="url(#dots)"/>
+<g fill="#fff" opacity=".85" stroke="#d6e2fb">
+<rect x="62" y="103" width="196" height="194" rx="24"/>
+<rect x="382" y="103" width="196" height="194" rx="24"/>
+</g>
+<g transform="translate(235,33)"><path d="M0 12 19 2 38 12 19 22Z" fill="#4568ee"/><path d="M1 19 19 29 37 19M1 27 19 37 37 27" stroke="#3156dd" stroke-width="4" fill="none"/></g>
+<g font-family="Helvetica Neue, sans-serif" text-anchor="middle" fill="#1c2b4a">
+<text x="346" y="63" font-size="27" font-weight="bold" letter-spacing="-1">AgentLens</text>
+<text x="320" y="351" font-size="16" font-family="PingFang SC, sans-serif">将 AgentLens 拖入「应用程序」文件夹</text>
+</g>
+<path d="M289 190H349M334 175L349 190 334 205" stroke="#4369eb" stroke-width="5" stroke-linecap="round" stroke-linejoin="round" fill="none"/>
+</svg>

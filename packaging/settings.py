@@ -1,0 +1,9 @@
+format = "UDZO"
+files = [defines["app"]]
+symlinks = {"Applications": "/Applications"}
+background = ".local/install.png"
+icon = "src-tauri/icons/icon.icns"
+icon_locations = {"AgentLens.app": (160, 190), "Applications": (480, 190)}
+window_rect = ((160, 140), (640, 400))
+icon_size = 108
+text_size = 13

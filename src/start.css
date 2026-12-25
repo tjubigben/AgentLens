@@ -1,0 +1,227 @@
+.start {
+  height: 100vh;
+  background: #f8faff;
+}
+.start .brand {
+  width: auto;
+}
+.start .aboutLink {
+  color: #607089;
+  font-size: 13px;
+  padding: 6px 10px;
+}
+.start .startBody {
+  height: calc(100vh - 66px);
+  overflow: auto;
+  align-items: center;
+  justify-content: center;
+  gap: 44px;
+  padding: 38px 54px;
+  background:
+    radial-gradient(ellipse at 79% 44%, #eaf0ff 0%, transparent 44%),
+    linear-gradient(120deg, #fbfcff, #f6f9ff);
+}
+.intro,
+.startFeatures {
+  width: min(100%, 1000px);
+  display: grid;
+  align-items: center;
+}
+.intro {
+  grid-template-columns: 1.15fr 1fr;
+  gap: 52px;
+}
+.eyebrow {
+  display: inline-flex;
+  align-items: center;
+  gap: 9px;
+  color: #345de7;
+  font-size: 13px;
+  font-weight: 600;
+}
+.eyebrow span {
+  display: inline-block;
+  background: #4568ed;
+  width: 20px;
+  height: 2px;
+}
+.intro h1 {
+  font-size: clamp(32px, 3.35vw, 46px);
+  letter-spacing: -1.6px;
+  margin: 12px 0 15px;
+  font-weight: 680;
+  line-height: 1.4;
+}
+.intro p {
+  color: #5d6d87;
+  line-height: 1.95;
+  font-size: 15px;
+  max-width: 470px;
+}
+.intro section > small {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  line-height: 1.5;
+  color: #6b7a95;
+}
+.startActions {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  margin: 28px 0 18px;
+}
+.startActions button {
+  font-size: 14px;
+  border-radius: 9px;
+  height: 42px;
+  padding: 0 17px;
+}
+.startActions .primary {
+  box-shadow: 0 5px 15px #345de72b;
+}
+.diagram {
+  isolation: isolate;
+  position: relative;
+  border: 1px solid #dbe5fc;
+  background:
+    radial-gradient(#d7e2ff 1px, transparent 1px) 0 0/15px 15px,
+    #f4f7ff;
+  box-shadow:
+    0 12px 38px #43598e0b,
+    inset 0 0 50px #fff;
+  border-radius: 22px;
+  padding: 27px 34px 32px;
+}
+.exampleTitle {
+  color: #7383a1;
+  font-size: 12px;
+  margin-bottom: 15px;
+  letter-spacing: 0.6px;
+}
+.exampleNode {
+  position: relative;
+  width: 82%;
+  background: white;
+  display: flex;
+  align-items: center;
+  gap: 13px;
+  border: 1px solid #e0e6f3;
+  border-radius: 12px;
+  padding: 13px 17px;
+  box-shadow: 0 8px 18px #283b790b;
+}
+.exampleNode small {
+  display: block;
+  font-family: Menlo, monospace;
+  font-size: 11px;
+  margin-top: 3px;
+}
+.exampleNode .square,
+.productTitle .square {
+  height: 38px;
+  width: 38px;
+}
+.exampleNode b {
+  font-weight: 590;
+}
+.nodeIndex {
+  margin-left: auto;
+  font-size: 12px;
+  font-family: Menlo, monospace;
+  color: #91a1c1;
+}
+.exampleNode + .exampleNode {
+  margin-top: 20px;
+}
+.exampleNode.n1 {
+  margin-left: 9%;
+}
+.exampleNode.n2 {
+  margin-left: 18%;
+  border-color: #92b0ff;
+  box-shadow: 0 8px 24px #355bdb16;
+}
+.n2 b,
+.n2 .nodeIndex {
+  color: #345de7;
+}
+.exampleNode + .exampleNode:before {
+  content: "";
+  position: absolute;
+  z-index: -1;
+  border: 2px solid #b1c6f5;
+  border-top: none;
+  border-right: none;
+  width: 26px;
+  height: 63px;
+  bottom: 50%;
+  left: -16px;
+  border-radius: 0 0 0 11px;
+}
+.startFeatures {
+  grid-template-columns: repeat(3, 1fr);
+  padding: 26px 0 0;
+  gap: 20px;
+  border-top: 1px solid #dce4f4;
+}
+.startFeatures > div {
+  display: grid;
+  grid-template-columns: 34px auto;
+  align-items: center;
+  row-gap: 4px;
+}
+.startFeatures svg {
+  color: var(--blue);
+  grid-row: 1/3;
+}
+.startFeatures b {
+  font-size: 14px;
+  font-weight: 600;
+}
+.startFeatures small {
+  font-size: 13px;
+}
+.productTitle,
+.feed {
+  display: flex;
+  gap: 11px;
+  align-items: center;
+}
+.productTitle {
+  font-size: 20px;
+  letter-spacing: -0.6px;
+  margin: 2px 0 16px;
+}
+.aboutProduct details {
+  margin: 10px 0 20px;
+}
+.aboutProduct p {
+  margin: 10px 0;
+  color: #70819d;
+  font-size: 13px;
+}
+.feed input {
+  flex: 1;
+  border: 1px solid var(--line);
+  border-radius: 7px;
+  padding: 6px 10px;
+}
+.personalToggle {
+  margin-left: auto;
+  color: var(--blue);
+  font-size: 12px;
+  padding: 3px 4px;
+}
+@media (max-height: 720px) {
+  .start .startBody {
+    gap: 26px;
+    padding: 15px 48px;
+  }
+  .diagram {
+    padding-block: 18px;
+  }
+  .startFeatures {
+    padding-top: 16px;
+  }
+}
