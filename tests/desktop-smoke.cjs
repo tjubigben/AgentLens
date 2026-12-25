@@ -92,6 +92,33 @@ const assert = require("node:assert/strict");
         },
       ];
 
+      window.addScopeExamples = () => {
+        const linked = "/home/.codex/worktrees/demo/test";
+        resources.push(
+          {
+            ...skill,
+            name: "branch-skill",
+            root: linked,
+            path: linked + "/.agents/skills/branch-skill/SKILL.md",
+          },
+          {
+            ...skill,
+            name: "plugin-skill",
+            source: "插件缓存",
+            root: "",
+            key: "",
+            path: "/home/.codex/plugins/cache/demo/skills/plugin-skill/SKILL.md",
+          },
+          {
+            ...skill,
+            name: "system-skill",
+            source: "系统技能",
+            root: "",
+            key: "",
+            path: "/home/.codex/skills/.system/system-skill/SKILL.md",
+          },
+        );
+      };
       window.externalUpdate = () => {
         files[3].text = "external";
         events["rules-changed"]({ payload: null });
@@ -474,7 +501,7 @@ const assert = require("node:assert/strict");
         ".classic .fileTitle",
         ".classic .sideTitle",
         ".classic .layout",
-        ".hub .nav.explained span",
+        ".hub .nav.explained span small",
       ]) {
         const ok = await page
           .locator(sel)
@@ -552,6 +579,99 @@ const assert = require("node:assert/strict");
     await screen("compact03");
     await click("全部资源");
     await screen("all03");
+    await page.evaluate(() => window.addScopeExamples());
+    await click("刷新资源");
+    const filter = page.getByRole("combobox", { name: "资源归属" });
+    const heading = page.locator(".table .scopeHeading");
+    const meanings = {
+      个人: "当前用户",
+      项目: "项目主目录",
+      工作树: "同一 Git 仓库",
+      插件: "插件缓存",
+      系统: "Codex 内置",
+    };
+    await page
+      .locator(".table .scopeValue")
+      .filter({ hasText: "工作树" })
+      .first()
+      .waitFor();
+    async function checkGuide() {
+      await tooltip.waitFor();
+      assert.equal(await tooltip.locator(".scopeGuide > div").count(), 5);
+      for (const term of Object.values(meanings))
+        assert.ok((await tooltip.innerText()).includes(term));
+      const box = await tooltip.boundingBox(),
+        view = page.viewportSize();
+      assert.ok(
+        box.x >= 0 &&
+          box.y >= 0 &&
+          box.x + box.width <= view.width &&
+          box.y + box.height <= view.height,
+      );
+    }
+    assert.equal(await heading.innerText(), "资源归属");
+    await heading.hover();
+    await checkGuide();
+    await screen("scopeGuideNarrow");
+    await page.mouse.move(3, 3);
+    await tooltip.waitFor({ state: "detached" });
+    await heading.focus();
+    await checkGuide();
+    await page.keyboard.press("Escape");
+    await tooltip.waitFor({ state: "detached" });
+    await filter.hover();
+    await checkGuide();
+    await page.setViewportSize({ width: 1360, height: 890 });
+    await heading.hover();
+    await checkGuide();
+    await screen("scopeGuide");
+    if (process.env.PREVIEW_DIR) {
+      const box = await tooltip.boundingBox();
+      const anchor = await heading.boundingBox();
+      const left = Math.min(box.x, anchor.x) - 14;
+      const right = Math.max(box.x + box.width, anchor.x + anchor.width) + 14;
+      await page.screenshot({
+        path: process.env.PREVIEW_DIR + "/scopePreview.png",
+        clip: {
+          x: left,
+          y: box.y - 14,
+          width: right - left,
+          height: box.height + 28,
+        },
+      });
+    }
+    for (const [name, term] of Object.entries(meanings)) {
+      await filter.selectOption(name);
+      const cells = page.locator(".table .scopeValue");
+      const labels = await cells.allTextContents();
+      assert.ok(labels.length > 0 && labels.every((v) => v === name), name);
+      await cells.first().hover();
+      assert.equal(await tooltip.locator("strong").innerText(), name);
+      assert.ok((await tooltip.innerText()).includes(term));
+      assert.equal(await tooltip.locator(".scopeGuide").count(), 0);
+      if (name === "工作树") await screen("worktreeHint");
+    }
+    await filter.selectOption("");
+    await click("总览");
+    const legend = page.locator(".legend button").filter({ hasText: "插件" });
+    await legend.hover();
+    assert.ok((await tooltip.innerText()).includes("插件缓存"));
+    await legend.click();
+    assert.equal(await filter.inputValue(), "插件");
+    await page.locator(".table .scopeValue").first().click();
+    await page.setViewportSize({ width: 980, height: 650 });
+    await page.locator(".properties .scopeHeading").hover();
+    await checkGuide();
+    await page.locator(".properties .scopeValue").hover();
+    assert.ok((await tooltip.innerText()).includes("插件缓存"));
+    await screen("scopeDetail");
+    await page.mouse.move(5, 5);
+    await click("项目管理");
+    await heading.hover();
+    await checkGuide();
+    assert.ok(
+      await heading.evaluate((el) => el.scrollWidth <= el.clientWidth + 1),
+    );
     await page.reload();
     await page.getByText("资源总览").waitFor();
     assert.deepEqual(errors, []);

@@ -1373,7 +1373,7 @@ small {
   line-height: 1.75;
   margin: 12px 0;
 }
-.hideHint {
+.appTooltip {
   position: fixed;
   z-index: 60;
   pointer-events: none;
@@ -1388,7 +1388,7 @@ small {
   line-height: 1.7;
   overflow-wrap: anywhere;
 }
-.hideHint strong {
+.appTooltip strong {
   display: block;
   color: white;
   margin-bottom: 3px;
@@ -1590,4 +1590,24 @@ small {
   .classic .searching {
     --side: 252px;
   }
+}
+
+.appTooltip .scopeGuide {
+  display: grid;
+  gap: 4px;
+  margin-block: 7px;
+}
+.appTooltip .scopeGuide > div {
+  display: grid;
+  grid-template-columns: 3em 1fr;
+  gap: 10px;
+}
+.appTooltip .scopeGuide b {
+  color: #bccfff;
+  font-weight: 600;
+}
+.appTooltip .scopeNote {
+  border-top: 1px solid #ffffff29;
+  padding-top: 7px;
+  color: #c2cce0;
 }

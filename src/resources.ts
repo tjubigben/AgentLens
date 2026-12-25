@@ -47,6 +47,15 @@ export type Extra = {
   transport: string;
   folders: string[];
 };
+export const scopeDescriptions = {
+  个人: "当前用户的配置、共享技能和本地记忆。",
+  项目: "项目主目录及其子目录中的规则和技能。",
+  工作树: "同一 Git 仓库的其他工作目录中的规则和技能。",
+  插件: "从插件缓存中读取的技能。",
+  系统: "Codex 内置的技能。",
+};
+export type Scope = keyof typeof scopeDescriptions;
+export const scopeNames = Object.keys(scopeDescriptions) as Scope[];
 export type Item = {
   kind: Kind;
   id: string;
@@ -54,7 +63,7 @@ export type Item = {
   path: string;
   key: string;
   root: string;
-  scope: string;
+  scope: Scope;
   source: string;
   time: number;
   text: string;

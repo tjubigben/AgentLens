@@ -34,6 +34,8 @@ import {
 import type { Doc, Snapshot } from "./model";
 import { tail, short, when, size } from "./model";
 import {
+  type Scope,
+  scopeNames,
   Item,
   Kind,
   Page,
@@ -48,6 +50,7 @@ import {
 } from "./resources";
 import { Tile, Badge, skin, icons, Art } from "./Tiles";
 import { HideButton, HideProjectButton } from "./HideButton";
+import { ScopeLabel, ScopeSelect, ScopeLegend } from "./ScopeHelp";
 import { Scanner } from "./Scanner";
 import { MemoryEditor } from "./MemoryEditor";
 import { version } from "../package.json";
@@ -116,7 +119,7 @@ function recent(items: Item[]) {
     return true;
   });
 }
-function unique(xs: string[]) {
+function unique<T>(xs: T[]) {
   return [...new Set(xs)];
 }
 function row(r: Item, click: () => void, picked = false) {
@@ -211,7 +214,7 @@ export function Desktop(props: Props) {
   } = props;
   const [q, Q] = useState(""),
     [project, P] = useState(""),
-    [scope, S] = useState(""),
+    [scope, S] = useState<Scope | "">(""),
     [kind, K] = useState<Kind | "">(""),
     [id, ID] = useState(""),
     [filter, Filter] = useState("");
@@ -370,7 +373,7 @@ export function Desktop(props: Props) {
   }
   const start = () => setScan(true);
   function overview() {
-    const parts = ["个人", "项目", "工作树", "插件", "系统"]
+    const parts = scopeNames
       .map((n, i) => ({
         n,
         count: shown.filter((r) => r.scope === n).length,
@@ -520,17 +523,16 @@ export function Desktop(props: Props) {
                   </div>
                   <div className="legend">
                     {parts.map((a) => (
-                      <button
+                      <ScopeLegend
                         key={a.n}
+                        scope={a.n}
+                        color={a.color}
+                        count={a.count}
                         onClick={() => {
                           go("all");
                           S(a.n);
                         }}
-                      >
-                        <i style={{ background: a.color }} />
-                        {a.n}
-                        <b>{a.count}</b>
-                      </button>
+                      />
                     ))}
                   </div>
                 </div>
@@ -571,16 +573,11 @@ export function Desktop(props: Props) {
   }
   function scopeSelect() {
     return (
-      <select
-        aria-label="作用域"
+      <ScopeSelect
         value={scope}
-        onChange={(e) => S(e.target.value)}
-      >
-        <option value="">所有作用域</option>
-        {unique(shown.map((r) => r.scope)).map((s) => (
-          <option key={s}>{s}</option>
-        ))}
-      </select>
+        onChange={S}
+        options={unique(shown.map((r) => r.scope))}
+      />
     );
   }
   function projectSelect() {
@@ -680,7 +677,7 @@ export function Desktop(props: Props) {
                 <div className="labels">
                   <span>资源名称与路径</span>
                   <span>类型</span>
-                  <span>作用域</span>
+                  <ScopeLabel />
                   <span>修改时间</span>
                   <span />
                 </div>
@@ -700,7 +697,7 @@ export function Desktop(props: Props) {
                     <span>
                       <Badge k={r.kind} />
                     </span>
-                    <span>{r.scope}</span>
+                    <ScopeLabel scope={r.scope} inRow />
                     <time>{formatTime(r.time)}</time>
                     <ChevronRight />
                   </button>
@@ -848,9 +845,17 @@ export function Desktop(props: Props) {
             </>
           )}
           <h4>属性</h4>
+          <div className="prop">
+            <span>资源来源</span>
+            <b>{r.source}</b>
+          </div>
+          <div className="prop">
+            <ScopeLabel />
+            <b>
+              <ScopeLabel scope={r.scope} />
+            </b>
+          </div>
           {[
-            ["资源来源", r.source],
-            ["作用域", r.scope],
             ["修改时间", when(r.time)],
             ...(r.kind === "mcp"
               ? []

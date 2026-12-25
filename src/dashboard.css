@@ -950,7 +950,7 @@
 }
 .hub .table > button,
 .hub .table > .labels {
-  grid-template-columns: minmax(0, 1fr) 14% 11% 15% 15px;
+  grid-template-columns: minmax(0, 1fr) 14% minmax(70px, 11%) 15% 15px;
   align-items: center;
   color: #576783;
   font-size: 13px;
@@ -1419,7 +1419,7 @@
   .hub .table > button,
   .hub .table > .labels {
     padding: 0 12px;
-    grid-template-columns: minmax(0, 1fr) 73px 49px 78px 12px;
+    grid-template-columns: minmax(0, 1fr) 73px 70px 78px 12px;
   }
   .hub .metrics button {
     padding: 15px 11px;
@@ -1545,4 +1545,30 @@
   .hub .sidebar .nav.explained {
     height: 43px;
   }
+}
+
+.hub .scopeHeading,
+.hub .scopeValue {
+  white-space: nowrap;
+  cursor: help;
+  outline-offset: 2px;
+  border-radius: 3px;
+}
+.hub .scopeHeading {
+  display: inline-flex;
+  gap: 4px;
+  align-items: center;
+}
+.hub .scopeHeading svg {
+  width: 13px;
+  height: 13px;
+}
+.hub .scopeHeading:hover,
+.hub .scopeValue:hover,
+.hub .scopeHeading:focus-visible,
+.hub .scopeValue:focus-visible {
+  color: var(--blue);
+}
+.hub .listhead select[aria-label="资源归属"] {
+  min-width: 110px;
 }
