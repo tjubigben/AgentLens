@@ -57,7 +57,7 @@ import {
 import "./style.css";
 import "./start.css";
 import { About } from "./Welcome";
-import { HideProjectButton } from "./HideProjectButton";
+import { HideProjectButton } from "./HideButton";
 import { Desktop } from "./Desktop";
 import type { Page } from "./resources";
 

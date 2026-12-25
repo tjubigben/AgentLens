@@ -1,9 +1,15 @@
-import { useId, useLayoutEffect, useRef, useState } from "react";
+import {
+  type ReactNode,
+  useId,
+  useLayoutEffect,
+  useRef,
+  useState,
+} from "react";
 import { createPortal } from "react-dom";
 import { EyeOff } from "lucide-react";
 import { short, tail, type Snapshot } from "./model";
 
-type Props = {
+type ProjectProps = {
   project: string;
   data: Snapshot;
   variant: "shortcut" | "tree" | "catalog";
@@ -23,15 +29,49 @@ export function HideProjectButton({
   variant,
   disabled,
   onHide,
-}: Props) {
+}: ProjectProps) {
+  const name = tail(project);
+  return (
+    <HideButton
+      variant={variant}
+      label={variant === "catalog" ? "隐藏" : "隐藏 " + name}
+      disabled={disabled}
+      onHide={() => onHide(project)}
+      hint={() => {
+        const count = data.files.filter(
+          (f) => !f.personal && f.key === project,
+        ).length;
+        const duplicate = data.projects.some(
+          (p) => p !== project && tail(p) === name,
+        );
+        return (
+          <>
+            <strong>隐藏 · {duplicate ? short(project) : name}</strong>
+            <div>
+              同时隐藏{count ? ` ${count} 份规则、` : ""}项目技能和关联工作树。
+            </div>
+            <div>本地文件不变，可在「项目管理 → 已隐藏」中重新显示。</div>
+          </>
+        );
+      }}
+    />
+  );
+}
+
+type Props = {
+  variant: keyof typeof styles;
+  label: string;
+  disabled: boolean;
+  onHide: () => void;
+  hint: () => ReactNode;
+};
+
+export function HideButton({ variant, label, disabled, onHide, hint }: Props) {
   const id = useId();
   const button = useRef<HTMLButtonElement>(null);
   const tip = useRef<HTMLDivElement>(null);
   const [open, setOpen] = useState(false);
   const visible = open && !disabled;
-  const name = tail(project);
-  const label = variant === "catalog" ? "隐藏" : "隐藏 " + name;
-
   // Render outside both scrolling sidebars, keeping the hint inside the window.
   useLayoutEffect(() => {
     if (!visible) {
@@ -64,26 +104,8 @@ export function HideProjectButton({
       window.removeEventListener("scroll", close, true);
       window.removeEventListener("keydown", dismiss, true);
     };
-  }, [visible, disabled, project]);
+  }, [visible, disabled, label]);
 
-  function hint() {
-    const count = data.files.filter(
-      (f) => !f.personal && f.key === project,
-    ).length;
-    const duplicate = data.projects.some(
-      (p) => p !== project && tail(p) === name,
-    );
-    return createPortal(
-      <div role="tooltip" className="projectHint" id={id} ref={tip}>
-        <strong>隐藏 · {duplicate ? short(project) : name}</strong>
-        <div>
-          同时隐藏{count ? ` ${count} 份规则、` : ""}项目技能和关联工作树。
-        </div>
-        <div>本地文件不变，可在「项目管理 → 已隐藏」中重新显示。</div>
-      </div>,
-      document.body,
-    );
-  }
   return (
     <>
       <button
@@ -99,13 +121,19 @@ export function HideProjectButton({
         onBlur={() => setOpen(false)}
         onClick={() => {
           setOpen(false);
-          onHide(project);
+          onHide();
         }}
       >
         <EyeOff size={variant === "catalog" ? 17 : 15} aria-hidden="true" />
         {variant === "catalog" && "隐藏"}
       </button>
-      {visible && hint()}
+      {visible &&
+        createPortal(
+          <div role="tooltip" className="hideHint" id={id} ref={tip}>
+            {hint()}
+          </div>,
+          document.body,
+        )}
     </>
   );
 }

@@ -19,7 +19,7 @@ import {
   ScanLine,
   RefreshCw,
   Info,
-  Archive,
+  Eye,
   ShieldCheck,
   Server,
   X,
@@ -27,7 +27,6 @@ import {
   LockKeyhole,
   FileText,
   SquarePen,
-  RotateCcw,
   LucideIcon,
   CheckCircle2,
   FolderOpen,
@@ -48,9 +47,8 @@ import {
   origin,
 } from "./resources";
 import { Tile, Badge, skin, icons, Art } from "./Tiles";
-import { HideProjectButton } from "./HideProjectButton";
+import { HideButton, HideProjectButton } from "./HideButton";
 import { Scanner } from "./Scanner";
-import { Modal } from "./Panels";
 import { MemoryEditor } from "./MemoryEditor";
 import { version } from "../package.json";
 import "./dashboard.css";
@@ -220,16 +218,21 @@ export function Desktop(props: Props) {
   const [term, setTerm] = useState(""),
     [searchKind, setSearchKind] = useState<Kind | "">(""),
     [batch, Batch] = useState<Group[]>([]);
-  const [removing, removeMemory] = useState<Item>();
+  const [changingMemory, setChangingMemory] = useState(false);
   async function hideMemory(path: string, hidden: boolean) {
+    if (changingMemory || loading) return;
+    setChangingMemory(true);
     try {
       await invoke("hide_memory", { path, hidden });
-      removeMemory(undefined);
-      await reload();
-      notify(hidden ? "已从看板移除，可在修改历史中恢复" : "已恢复记忆来源");
+      if (await reload()) {
+        notify(
+          hidden ? "已隐藏记忆，可在「修改历史」中重新显示" : "已重新显示记忆",
+        );
+      }
     } catch (e) {
-      removeMemory(undefined);
       error(e);
+    } finally {
+      setChangingMemory(false);
     }
   }
   const [memory, edit] = useState<{ item?: Item; history?: boolean }>();
@@ -743,14 +746,19 @@ export function Desktop(props: Props) {
                   <History />
                   历史
                 </button>
-                <button
-                  className="icon"
-                  aria-label="移除记忆"
-                  title="移除记忆"
-                  onClick={() => removeMemory(r)}
-                >
-                  <Archive />
-                </button>
+                <HideButton
+                  variant="catalog"
+                  label="隐藏记忆"
+                  disabled={loading || changingMemory}
+                  onHide={() => hideMemory(r.path, true)}
+                  hint={() => (
+                    <>
+                      <strong>隐藏 · {r.name}</strong>
+                      <div>仅在看板中隐藏这条记忆，本地文件不变。</div>
+                      <div>可在「修改历史 → 已隐藏的记忆」中重新显示。</div>
+                    </>
+                  )}
+                />
                 <button className="primary" onClick={() => edit({ item: r })}>
                   <SquarePen />
                   编辑
@@ -1031,20 +1039,21 @@ export function Desktop(props: Props) {
         <section className="panel">
           {data.hidden_memory?.length > 0 && (
             <>
-              {panelTitle("已移除的记忆")}{" "}
+              {panelTitle("已隐藏的记忆")}
               {data.hidden_memory.map((path) => (
                 <button
                   key={path}
                   className="row"
                   title={path}
+                  disabled={loading || changingMemory}
                   onClick={() => hideMemory(path, false)}
                 >
                   <span className="grow">
                     <b>{tail(path)}</b>
                     <small>{short(path)}</small>
                   </span>
-                  <RotateCcw />
-                  恢复
+                  <Eye />
+                  重新显示
                 </button>
               ))}
             </>
@@ -1262,29 +1271,6 @@ export function Desktop(props: Props) {
           </div>
         )}
       </div>
-      {removing && (
-        <div className="classic">
-          <Modal
-            compact
-            title="从看板移除记忆？"
-            close={() => removeMemory(undefined)}
-          >
-            <p>{short(removing.path)}</p>
-            <p>磁盘文件不会删除，可在修改历史中恢复。</p>
-            <div className="actions">
-              <button className="light" onClick={() => removeMemory(undefined)}>
-                取消
-              </button>
-              <button
-                className="primary"
-                onClick={() => hideMemory(removing.path, true)}
-              >
-                确认移除
-              </button>
-            </div>
-          </Modal>
-        </div>
-      )}
       {memory && (
         <div className="classic">
           <MemoryEditor

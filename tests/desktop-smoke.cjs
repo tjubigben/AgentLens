@@ -51,6 +51,7 @@ const assert = require("node:assert/strict");
           "# 合同规则\n\n## 硬规则\n\n业务规则",
         ),
       ];
+      const hiddenNotes = new Set();
       const history = [],
         cb = {},
         events = {};
@@ -147,6 +148,7 @@ const assert = require("node:assert/strict");
                 f.personal ? personal : approved && !hidden,
               ),
               personal_enabled: personal,
+              hidden_memory: [...hiddenNotes],
               removed: hidden ? [root] : [],
               projects: approved && !hidden ? [root] : [],
               roots: approved && !hidden ? [root] : [],
@@ -156,7 +158,7 @@ const assert = require("node:assert/strict");
                 ...(imported
                   ? resources.filter((r) => !hidden || r.key !== root)
                   : []),
-                ...notes,
+                ...notes.filter((n) => !hiddenNotes.has(n.path)),
               ],
               recent: [],
             });
@@ -193,6 +195,17 @@ const assert = require("node:assert/strict");
             if (args.keys.length !== 3) throw Error("selection");
             imported = true;
             approved = true;
+            return;
+          }
+          if (cmd === "hide_memory") {
+            if (
+              !notes.some((n) => n.path === args.path) ||
+              typeof args.hidden !== "boolean" ||
+              hiddenNotes.has(args.path) === args.hidden
+            )
+              throw Error("unexpected memory change");
+            if (args.hidden) hiddenNotes.add(args.path);
+            else hiddenNotes.delete(args.path);
             return;
           }
           if (cmd === "create_note") {
@@ -392,9 +405,60 @@ const assert = require("node:assert/strict");
     await click("检查修改");
     await click("确认保存");
     await page.getByText("hello notes", { exact: true }).waitFor();
-    await click("移除记忆");
-    await click("取消");
+    const hideNote = page.getByRole("button", {
+      name: "隐藏记忆",
+      exact: true,
+    });
+    assert.equal(await hideNote.locator(".lucide-eye-off").count(), 1);
+    assert.equal(await hideNote.innerText(), "隐藏");
+    await hideNote.hover();
+    await tooltip.waitFor();
+    assert.match(await tooltip.innerText(), /隐藏 · dev/);
+    assert.match(await tooltip.innerText(), /本地文件不变/);
+    assert.match(await tooltip.innerText(), /修改历史 → 已隐藏的记忆/);
+    assert.equal(
+      await hideNote.getAttribute("aria-describedby"),
+      await tooltip.getAttribute("id"),
+    );
+    await screen("memoryHint");
+    await page.mouse.move(5, 5);
+    await tooltip.waitFor({ state: "detached" });
+    await page.setViewportSize({ width: 980, height: 650 });
+    await hideNote.focus();
+    await tooltip.waitFor();
+    const hintBox = await tooltip.boundingBox();
+    assert.ok(
+      hintBox.x >= 0 &&
+        hintBox.y >= 0 &&
+        hintBox.x + hintBox.width <= 980 &&
+        hintBox.y + hintBox.height <= 650,
+    );
+    await screen("memoryNarrow");
+    assert.ok(
+      await page
+        .locator(".detail article .line")
+        .first()
+        .evaluate((el) => el.scrollWidth <= el.clientWidth + 1),
+    );
+    await page.keyboard.press("Escape");
+    await tooltip.waitFor({ state: "detached" });
+    await hideNote.click();
+    await page.getByText("暂无本地记忆", { exact: true }).waitFor();
+    assert.equal(await page.locator("dialog[open]").count(), 0);
+    assert.equal(await tooltip.count(), 0);
+    await click("刷新资源");
+    await click("修改历史");
+    await page.getByText("已隐藏的记忆", { exact: true }).waitFor();
+    const restoreNote = page
+      .locator(".row")
+      .filter({ hasText: "dev.md" })
+      .filter({ hasText: "重新显示" });
+    assert.equal(await restoreNote.locator(".lucide-eye").count(), 1);
+    await restoreNote.click();
+    await restoreNote.waitFor({ state: "detached" });
+    await click("记忆");
     await page.getByText("hello notes", { exact: true }).waitFor();
+    await page.setViewportSize({ width: 1280, height: 830 });
     const menu = page.locator(".hub .sidebar");
     const expandedWidth = (await menu.boundingBox()).width;
     await click("规则");

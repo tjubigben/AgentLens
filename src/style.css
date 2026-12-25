@@ -1373,7 +1373,7 @@ small {
   line-height: 1.75;
   margin: 12px 0;
 }
-.projectHint {
+.hideHint {
   position: fixed;
   z-index: 60;
   pointer-events: none;
@@ -1388,7 +1388,7 @@ small {
   line-height: 1.7;
   overflow-wrap: anywhere;
 }
-.projectHint strong {
+.hideHint strong {
   display: block;
   color: white;
   margin-bottom: 3px;
