@@ -19,7 +19,7 @@ import {
   FileText,
   Plus,
   ChevronsDownUp,
-  Undo2,
+  EyeOff,
   Laptop,
   Info,
   BookMarked,
@@ -57,14 +57,14 @@ import {
 import "./style.css";
 import "./start.css";
 import { About } from "./Welcome";
-import { RemoveProjectButton } from "./RemoveProjectButton";
+import { HideProjectButton } from "./HideProjectButton";
 import { Desktop } from "./Desktop";
 import type { Page } from "./resources";
 
 type Draft = { base: string; text: string };
 type Tab = "view" | "raw" | "trees" | "history" | "edit";
 type Popup =
-  | { type: "info" | "removed" | "combined" | "quit" }
+  | { type: "info" | "hiddenProjects" | "combined" | "quit" }
   | {
       type: "diff";
       title: string;
@@ -343,7 +343,7 @@ function App() {
       await reload();
     });
   }
-  function removeProject(key: string) {
+  function hideProject(key: string) {
     hide(key, true);
   }
   function hide(key: string, hidden: boolean) {
@@ -356,7 +356,7 @@ function App() {
         setTab("view");
       }
       await reload(hidden ? undefined : key);
-      toast((hidden ? "已移除 " : "已恢复 ") + tail(key));
+      toast((hidden ? "已隐藏 " : "已重新显示 ") + tail(key));
     });
   }
   function update(path: string, value: string, base: string) {
@@ -448,11 +448,11 @@ function App() {
             <div className="push" />
             {data.removed.length > 0 && (
               <button
-                className="removedList"
-                onClick={() => show({ type: "removed" })}
+                className="hiddenList"
+                onClick={() => show({ type: "hiddenProjects" })}
               >
-                <Undo2 size={14} />
-                已移除 {data.removed.length}
+                <EyeOff size={14} />
+                已隐藏 {data.removed.length}
               </button>
             )}
           </div>
@@ -489,12 +489,12 @@ function App() {
                     <span className="clip">{title}</span>
                     <small>{list.length}</small>
                   </button>
-                  <RemoveProjectButton
+                  <HideProjectButton
                     project={key}
                     data={data}
                     variant="tree"
                     disabled={loading || busy}
-                    onRemove={removeProject}
+                    onHide={hideProject}
                   />
                 </div>
                 {open && (
@@ -634,7 +634,9 @@ function App() {
             <>
               <Layers size={38} />
               <h2>
-                {data.removed.length ? "添加或恢复项目" : "添加第一个项目"}
+                {data.removed.length
+                  ? "添加项目或查看已隐藏的项目"
+                  : "添加第一个项目"}
               </h2>
               <p>选择项目目录以扫描规则文件，或从侧栏管理个人规则。</p>
               <button className="primary" onClick={add}>
@@ -921,9 +923,9 @@ function App() {
           {target && <Combined nodes={nodes} target={target} />}
         </Modal>
       );
-    if (p.type === "removed")
+    if (p.type === "hiddenProjects")
       return (
-        <Modal title="已移除的项目" close={close}>
+        <Modal title="已隐藏的项目" close={close}>
           {data.removed.map((key) => (
             <div className="work" key={key}>
               <div className="grow">
@@ -935,7 +937,8 @@ function App() {
                 disabled={busy}
                 onClick={() => hide(key, false)}
               >
-                恢复
+                <Eye size={15} />
+                重新显示
               </button>
             </div>
           ))}
@@ -973,8 +976,8 @@ function App() {
           <p>
             按导入范围读取本地资源，Skills 和 MCP 仅供查看。载入个人规则后会读取
             ~/.codex 下的 AGENTS.md 和
-            AGENTS.override.md，可在侧栏停用。项目选择、移除记录和保存前的原文保存在本机
-            SQLite。移除后历史仍保留。
+            AGENTS.override.md，可在侧栏停用。项目选择、隐藏状态和保存前的原文保存在本机
+            SQLite。隐藏项目后仍保留历史。
           </p>
           <h3>预计加载顺序</h3>
           <p>
@@ -1000,8 +1003,8 @@ function App() {
         updateSources={(sources) => setData((prev) => ({ ...prev, sources }))}
         info={() => show({ type: "info" })}
         add={add}
-        remove={removeProject}
-        removed={() => show({ type: "removed" })}
+        hideProject={hideProject}
+        showHidden={() => show({ type: "hiddenProjects" })}
         scan={scan}
         setScan={setScan}
         search={globalSearch}

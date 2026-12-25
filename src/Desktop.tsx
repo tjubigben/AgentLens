@@ -48,7 +48,7 @@ import {
   origin,
 } from "./resources";
 import { Tile, Badge, skin, icons, Art } from "./Tiles";
-import { RemoveProjectButton } from "./RemoveProjectButton";
+import { HideProjectButton } from "./HideProjectButton";
 import { Scanner } from "./Scanner";
 import { Modal } from "./Panels";
 import { MemoryEditor } from "./MemoryEditor";
@@ -65,8 +65,8 @@ type Props = {
   reload: () => Promise<unknown>;
   info: () => void;
   add: () => void;
-  remove: (k: string) => void;
-  removed: () => void;
+  hideProject: (k: string) => void;
+  showHidden: () => void;
   scan: boolean;
   setScan: (b: boolean) => void;
   search: boolean;
@@ -437,8 +437,8 @@ export function Desktop(props: Props) {
               </button>
             </div>
             {!!data.removed.length && (
-              <button className="link" onClick={props.removed}>
-                恢复已移除项目
+              <button className="link" onClick={props.showHidden}>
+                查看已隐藏的项目
               </button>
             )}
           </section>
@@ -610,8 +610,8 @@ export function Desktop(props: Props) {
               添加项目
             </button>
             {!!data.removed.length && (
-              <button className="btn full" onClick={props.removed}>
-                已移除 {data.removed.length}
+              <button className="btn full" onClick={props.showHidden}>
+                已隐藏 {data.removed.length}
               </button>
             )}
           </div>
@@ -626,12 +626,12 @@ export function Desktop(props: Props) {
             }
           >
             {tree && context && (
-              <RemoveProjectButton
+              <HideProjectButton
                 project={context}
                 data={data}
                 variant="catalog"
                 disabled={loading}
-                onRemove={props.remove}
+                onHide={props.hideProject}
               />
             )}
           </Heading>
@@ -639,12 +639,12 @@ export function Desktop(props: Props) {
             <section className="panel empty">
               <FolderOpen />
               {data.removed.length
-                ? "可以恢复已移除的项目，或添加新项目。"
+                ? "可以重新显示已隐藏的项目，或添加新项目。"
                 : "添加项目后，可在这里查看它的规则和技能。"}
               <div className="line">
                 {!!data.removed.length && (
-                  <button className="btn" onClick={props.removed}>
-                    恢复项目
+                  <button className="btn" onClick={props.showHidden}>
+                    查看已隐藏的项目
                   </button>
                 )}
                 <button className="primary" disabled={loading} onClick={add}>
@@ -999,8 +999,8 @@ export function Desktop(props: Props) {
             笔记仅供本应用使用。Skills 和 MCP
             只读，技能脚本不会执行，服务不会启动。修改前的备份保存在本机，未加密。
           </p>
-          <button className="btn" onClick={props.removed}>
-            已移除项目 · {data.removed.length}
+          <button className="btn" onClick={props.showHidden}>
+            已隐藏的项目 · {data.removed.length}
           </button>
         </section>
         {!!data.warnings.length && (
@@ -1023,9 +1023,9 @@ export function Desktop(props: Props) {
         />
         <section className="panel">
           {panelTitle(
-            "已移除项目 · " + data.removed.length,
-            data.removed.length ? "查看与恢复" : undefined,
-            data.removed.length ? props.removed : undefined,
+            "已隐藏的项目 · " + data.removed.length,
+            data.removed.length ? "查看已隐藏的项目" : undefined,
+            data.removed.length ? props.showHidden : undefined,
           )}
         </section>
         <section className="panel">
@@ -1111,12 +1111,12 @@ export function Desktop(props: Props) {
                 {ps.slice(0, 4).map((x) => (
                   <div key={x.key} className="shortcut">
                     {projectLink(x)}
-                    <RemoveProjectButton
+                    <HideProjectButton
                       project={x.key}
                       data={data}
                       variant="shortcut"
                       disabled={loading}
-                      onRemove={props.remove}
+                      onHide={props.hideProject}
                     />
                   </div>
                 ))}

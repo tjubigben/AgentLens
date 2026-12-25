@@ -176,6 +176,13 @@ const assert = require("node:assert/strict");
                   skills: 1,
                   rules: 3,
                 },
+                {
+                  key: "/home/hidden",
+                  roots: ["/home/hidden"],
+                  title: "示例隐藏项目",
+                  rules: 1,
+                  removed: true,
+                },
                 { key: "mcp", roots: [], title: "MCP 配置", mcp: 1 },
                 { key: "shared", roots: [], title: "共享技能", skills: 1 },
               ].map((g) => ({ skills: 0, rules: 0, mcp: 0, memory: 0, ...g })),
@@ -275,6 +282,11 @@ const assert = require("node:assert/strict");
     assert.equal(await page.evaluate(() => window.snapshots), before);
     await screen("scan03");
     await click("开始扫描");
+    const hiddenRow = page
+      .locator(".resultsList .row")
+      .filter({ hasText: "示例隐藏项目" });
+    await hiddenRow.getByText("已隐藏", { exact: true }).waitFor();
+    assert.equal(await hiddenRow.locator("input").isChecked(), false);
     await click("导入所选");
     await page.locator(".batch").waitFor();
     assert.equal(await page.locator(".table button").count(), 6);
@@ -283,15 +295,18 @@ const assert = require("node:assert/strict");
     await screen("home03");
     await page.getByText("查看项目及工作树").waitFor();
     await page.getByText("跨项目搜索与筛选").waitFor();
-    const remove = page.locator(".quick .removeShortcut");
+    const hideButton = page.locator(".quick .hideShortcut");
     const tooltip = page.getByRole("tooltip");
     async function verifyHint(button) {
       await tooltip.waitFor();
+      assert.equal(await button.locator("svg.lucide-eye-off").count(), 1);
+      assert.match(await button.getAttribute("aria-label"), /^隐藏( test)?$/);
       const text = await tooltip.innerText();
-      assert.match(text, /移除项目 · test/);
+      assert.doesNotMatch(text, /移除|删除/);
+      assert.match(text, /隐藏 · test/);
       assert.match(text, /3 份规则、项目技能和关联工作树/);
       assert.match(text, /本地文件不变/);
-      assert.match(text, /项目管理 → 已移除/);
+      assert.match(text, /项目管理 → 已隐藏/);
       assert.equal(
         await button.getAttribute("aria-describedby"),
         await tooltip.getAttribute("id"),
@@ -306,40 +321,46 @@ const assert = require("node:assert/strict");
       );
       assert.equal(await page.locator("dialog[open]").count(), 0);
     }
-    async function removedAndRestore() {
-      await remove.waitFor({ state: "detached" });
+    async function checkHiddenAndShow() {
+      await hideButton.waitFor({ state: "detached" });
       assert.equal(await page.locator("dialog[open]").count(), 0);
       assert.equal(await tooltip.count(), 0);
-      await click("已移除 1");
-      await click("恢复");
-      await remove.waitFor();
+      await click("已隐藏 1");
+      await page
+        .getByText("已隐藏的项目", { exact: true })
+        .and(page.locator("dialog .modalTitle"))
+        .waitFor();
+      assert.equal(await page.locator("dialog .lucide-eye").count(), 1);
+      await click("重新显示");
+      await hideButton.waitFor();
     }
-    await remove.hover();
-    await verifyHint(remove);
+    await hideButton.hover();
+    await verifyHint(hideButton);
     await screen("shortcutHint");
     await page.mouse.move(5, 5);
     await tooltip.waitFor({ state: "detached" });
-    await remove.click();
-    await remove.waitFor({ state: "detached" });
+    await hideButton.click();
+    await page.getByText("已隐藏 test", { exact: true }).waitFor();
+    await hideButton.waitFor({ state: "detached" });
     assert.equal(await page.locator("dialog[open]").count(), 0);
     assert.ok(
       await page.getByRole("heading", { name: "资源总览" }).isVisible(),
     );
     await click("项目管理");
-    await removedAndRestore();
+    await checkHiddenAndShow();
     await page.locator(".quick .shortcut .plink").click();
     assert.equal(await page.locator(".catalog h1").innerText(), "test");
-    const catalogRemove = page.getByRole("button", {
-      name: "移除项目",
+    const catalogHide = page.getByRole("button", {
+      name: "隐藏",
       exact: true,
     });
-    await catalogRemove.hover();
-    await verifyHint(catalogRemove);
+    await catalogHide.hover();
+    await verifyHint(catalogHide);
     await screen("catalogHint");
-    await catalogRemove.click();
+    await catalogHide.click();
     await page.getByText("暂无项目", { exact: true }).waitFor();
     assert.equal(await page.locator(".table button").count(), 0);
-    await removedAndRestore();
+    await checkHiddenAndShow();
     assert.equal(await page.locator(".table button").count(), 4);
     await screen("projects03");
     await click("全部资源");
@@ -382,7 +403,7 @@ const assert = require("node:assert/strict");
       const r = await page.locator(".ruleDock").boundingBox();
       assert.ok(m.width > 150 && Math.abs(m.x + m.width - r.x) < 1);
       assert.ok(await menu.getByText("规则", { exact: true }).isVisible());
-      assert.ok(await remove.isVisible());
+      assert.ok(await hideButton.isVisible());
       for (const sel of [
         ".classic header",
         ".classic .tabs",
@@ -412,14 +433,14 @@ const assert = require("node:assert/strict");
     assert.ok(!(await page.locator(".classic .sidebar").isVisible()));
     await checkMenu();
     await click("切换项目栏");
-    const treeRemove = page.locator(".classic .removeProject");
-    await treeRemove.focus();
-    await verifyHint(treeRemove);
+    const treeHide = page.locator(".classic .hideProject");
+    await treeHide.focus();
+    await verifyHint(treeHide);
     await page.keyboard.press("Escape");
     await tooltip.waitFor({ state: "detached" });
-    assert.ok(await treeRemove.evaluate((el) => document.activeElement === el));
+    assert.ok(await treeHide.evaluate((el) => document.activeElement === el));
     await page.keyboard.press("Enter");
-    await removedAndRestore();
+    await checkHiddenAndShow();
     await page.locator(".project").waitFor();
     assert.equal(await page.locator(".nav.global").count(), 0);
     await click("载入个人规则");

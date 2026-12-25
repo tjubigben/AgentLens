@@ -1,6 +1,6 @@
 import { useId, useLayoutEffect, useRef, useState } from "react";
 import { createPortal } from "react-dom";
-import { Archive, CircleMinus } from "lucide-react";
+import { EyeOff } from "lucide-react";
 import { short, tail, type Snapshot } from "./model";
 
 type Props = {
@@ -8,21 +8,21 @@ type Props = {
   data: Snapshot;
   variant: "shortcut" | "tree" | "catalog";
   disabled: boolean;
-  onRemove: (key: string) => void;
+  onHide: (key: string) => void;
 };
 
 const styles = {
-  shortcut: "removeShortcut",
-  tree: "removeProject",
+  shortcut: "hideShortcut",
+  tree: "hideProject",
   catalog: "btn",
 };
 
-export function RemoveProjectButton({
+export function HideProjectButton({
   project,
   data,
   variant,
   disabled,
-  onRemove,
+  onHide,
 }: Props) {
   const id = useId();
   const button = useRef<HTMLButtonElement>(null);
@@ -30,7 +30,7 @@ export function RemoveProjectButton({
   const [open, setOpen] = useState(false);
   const visible = open && !disabled;
   const name = tail(project);
-  const label = variant === "catalog" ? "移除项目" : "移除项目 " + name;
+  const label = variant === "catalog" ? "隐藏" : "隐藏 " + name;
 
   // Render outside both scrolling sidebars, keeping the hint inside the window.
   useLayoutEffect(() => {
@@ -75,11 +75,11 @@ export function RemoveProjectButton({
     );
     return createPortal(
       <div role="tooltip" className="projectHint" id={id} ref={tip}>
-        <strong>移除项目 · {duplicate ? short(project) : name}</strong>
+        <strong>隐藏 · {duplicate ? short(project) : name}</strong>
         <div>
-          一并隐藏{count ? ` ${count} 份规则、` : ""}项目技能和关联工作树。
+          同时隐藏{count ? ` ${count} 份规则、` : ""}项目技能和关联工作树。
         </div>
-        <div>本地文件不变，可在「项目管理 → 已移除」中恢复。</div>
+        <div>本地文件不变，可在「项目管理 → 已隐藏」中重新显示。</div>
       </div>,
       document.body,
     );
@@ -99,17 +99,11 @@ export function RemoveProjectButton({
         onBlur={() => setOpen(false)}
         onClick={() => {
           setOpen(false);
-          onRemove(project);
+          onHide(project);
         }}
       >
-        {variant === "catalog" ? (
-          <>
-            <Archive />
-            移除项目
-          </>
-        ) : (
-          <CircleMinus size={15} />
-        )}
+        <EyeOff size={variant === "catalog" ? 17 : 15} aria-hidden="true" />
+        {variant === "catalog" && "隐藏"}
       </button>
       {visible && hint()}
     </>

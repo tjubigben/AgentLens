@@ -297,20 +297,20 @@
   margin: 0;
   padding-right: 4px;
 }
-.hub .removeShortcut {
+.hub .hideShortcut {
   width: 28px;
   height: 28px;
   flex: none;
   color: #8292ad;
 }
-.hub .removeShortcut svg {
+.hub .hideShortcut svg {
   width: 15px;
   height: 15px;
 }
-.hub .removeShortcut:hover,
-.hub .removeShortcut:focus-visible {
-  background: #fcebe9;
-  color: #ad4535;
+.hub .hideShortcut:hover,
+.hub .hideShortcut:focus-visible {
+  background: #e4ecff;
+  color: var(--blue);
 }
 .hub .quick small {
   display: none;

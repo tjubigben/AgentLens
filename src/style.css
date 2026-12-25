@@ -1343,18 +1343,18 @@ small {
   flex: 1;
   padding-right: 3px;
 }
-.classic .removeProject {
+.classic .hideProject {
   width: 26px;
   height: 30px;
   color: #99a6bc;
   flex: none;
 }
-.classic .removeProject:hover,
-.classic .removeProject:focus-visible {
-  color: #c53a37;
-  background: #ffece9;
+.classic .hideProject:hover,
+.classic .hideProject:focus-visible {
+  color: var(--blue);
+  background: var(--tint);
 }
-.classic .removedList {
+.classic .hiddenList {
   color: var(--blue);
   padding: 3px 5px;
   gap: 5px;
@@ -1407,7 +1407,7 @@ small {
   overflow-wrap: anywhere;
 }
 @media (pointer: coarse) {
-  .classic .removeProject {
+  .classic .hideProject {
     height: 36px;
     width: 34px;
   }

@@ -172,7 +172,7 @@ export function Scanner({
             <div className="hint">
               <CheckCircle2 />
               发现 {result.groups.reduce((a, g) => a + count(g), 0)} 项资源 ·
-              已移除的项目默认不勾选
+              已隐藏的项目默认不勾选
             </div>
             {!!result.memory_counts?.length && (
               <details>
@@ -218,7 +218,7 @@ export function Scanner({
                 {all ? "取消全选" : "选择全部结果"}
               </button>
               <div className="spacer" />
-              <small>仅添加所选来源，不移除已收录资源</small>
+              <small>仅添加所选来源，保留已收录资源</small>
             </div>
             <div className="resultsList">
               {visible.map((g) => (
@@ -244,7 +244,7 @@ export function Scanner({
                     </small>
                   </span>
                   <span className="status">
-                    {g.removed ? "已移除" : g.known ? "已收录" : "可导入"}
+                    {g.removed ? "已隐藏" : g.known ? "已收录" : "可导入"}
                   </span>
                 </label>
               ))}
