@@ -6,9 +6,9 @@ AgentLens 是一个本地 macOS 客户端，用于管理 Codex 规则和本地�
 
 [**下载 AgentLens v0.3.6（macOS 通用版 DMG）**](https://github.com/tjubigben/AgentLens/releases/download/v0.3.6/AgentLens-0.3.6-universal.dmg) · [SHA-256 校验文件](https://github.com/tjubigben/AgentLens/releases/download/v0.3.6/AgentLens-0.3.6-universal.dmg.sha256)
 
-仓库目前为私有。请先在浏览器中登录有仓库访问权限的 GitHub 账号，再点击下载链接。
+下载 DMG 和同名校验文件后，在下载目录运行 `shasum -a 256 -c AgentLens-0.3.6-universal.dmg.sha256`。确认输出为 `OK` 后再安装。
 
-[最新发布](https://github.com/tjubigben/AgentLens/releases/latest) · [全部版本](https://github.com/tjubigben/AgentLens/releases) · [v0.2.0 和 v0.1.0 安装包](https://github.com/tjubigben/AgentLens/releases/tag/macos-installers-archive)
+[最新发布](https://github.com/tjubigben/AgentLens/releases/latest) · [全部版本](https://github.com/tjubigben/AgentLens/releases) · [v0.2.0 归档安装包](https://github.com/tjubigben/AgentLens/releases/tag/macos-installers-archive)
 
 ## 安装和首次使用
 
@@ -50,6 +50,8 @@ v0.3.1 并行遍历项目目录，最多同时使用 8 个线程。父目录已�
 
 应用不上传规则，不执行 Markdown 中的代码，不主动加载外链图片。「关于 AgentLens」中可填写发布方提供的公开 GitHub 仓库名。仅在手动检查更新时请求该仓库的最新正式版本，不发送规则和本地路径，不自动下载安装。默认没有更新源。
 
+详见[隐私说明](PRIVACY.md)。如发现安全问题，请按[安全反馈指南](SECURITY.md)私下报告。
+
 ## 本地开发与打包
 
 使用 Apple Command Line Tools、Node.js 22.23 或更新版本、npm 和 Rust stable。界面测试默认使用已安装的 Google Chrome，可通过 `CHROME_BIN` 指定 Chromium 可执行文件。测试使用模拟的桌面接口。Rust 数据层测试运行在临时目录。
@@ -71,3 +73,7 @@ cd release && shasum -a 256 -c AgentLens-0.3.6-universal.dmg.sha256
 ```
 
 打包脚本检查版本、架构、标识和签名，在 `release/` 生成 DMG 和 SHA-256 文件。设置 `AGENTLENS_SIGN_IDENTITY` 可使用钥匙串里的 Developer ID Application 证书签名。同时提供 `AGENTLENS_NOTARY_PROFILE` 时，脚本会把签名后的映像提交给 Apple 公证并附加公证票据。请只在已获发布授权的环境配置这两项。
+
+## 许可证
+
+AgentLens 源码按 [MIT 许可证](LICENSE) 发布。第三方依赖沿用各自的许可证。
