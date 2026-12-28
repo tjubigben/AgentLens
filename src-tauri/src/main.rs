@@ -149,6 +149,10 @@ async fn choose_project(app: AppHandle) -> Result<Option<String>, String> {
     Ok(None)
 }
 #[tauri::command]
+async fn set_favorite(app: AppHandle, key: String, favorite: bool) -> Result<(), String> {
+    use_workspace(app, move |w, _| w.store.set_favorite(&key, favorite)).await
+}
+#[tauri::command]
 async fn set_hidden(app: AppHandle, key: String, hidden: bool) -> Result<(), String> {
     use_workspace(app, move |w, _| w.store.hide(&key, hidden)).await
 }
@@ -274,6 +278,7 @@ fn main() {
             set_personal,
             choose_project,
             set_hidden,
+            set_favorite,
             versions,
             save_rule
         ])

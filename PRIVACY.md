@@ -1,6 +1,6 @@
 # AgentLens 隐私说明
 
-适用于 macOS 版 v0.3.6。
+适用于 macOS 版 v0.3.7。
 
 ## 读取哪些内容
 
@@ -10,7 +10,7 @@
 
 ## 本地保存与清理
 
-数据目录为 `~/Library/Application Support/app.agentlens.desktop/`。其中 `agentlens.sqlite3` 保存项目路径、来源设置、隐藏状态和保存前的规则或记忆原文，`notes/` 存放独立笔记。应用未对这些内容另行加密。
+数据目录为 `~/Library/Application Support/app.agentlens.desktop/`。其中 `agentlens.sqlite3` 保存项目路径、常用标记、来源设置、隐藏状态和保存前的规则或记忆原文，`notes/` 存放独立笔记。应用未对这些内容另行加密。
 
 **隐藏只影响显示。** 隐藏项目或记忆后，磁盘原件和历史仍然保留。历史界面每个文件只显示最近 50 条，更早的记录也可能留在数据库中。
 

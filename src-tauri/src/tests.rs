@@ -465,3 +465,38 @@ fn overlap_scans_once_and_explicit_skipped_subtree_is_available() {
     assert_eq!(run(&[parent.clone(), child.clone()]), single);
     assert_eq!(run(&[parent, child, explicit]).0, 2);
 }
+
+#[test]
+fn favorites_survive_hiding_and_restart_by_project_identity() {
+    let dir = tempdir().unwrap();
+    let home = dir.path().canonicalize().unwrap();
+    let db = home.join("db");
+    let mut store = Store::open(home.clone(), &db).unwrap();
+    let mut keys = vec![];
+    for repo in ["one/demo", "two/demo"] {
+        let root = home.join(repo);
+        rule(&root, "rule");
+        keys.push(store.add(&root).unwrap());
+    }
+    store.set_favorite("unknown", true).unwrap();
+    assert!(store.load().unwrap().favorites.is_empty());
+    store.set_favorite(&keys[1], true).unwrap();
+    store.hide(&keys[1], true).unwrap();
+    drop(store);
+    let mut store = Store::open(home.clone(), &db).unwrap();
+    let hidden = store.load().unwrap();
+    assert_eq!(hidden.favorites, vec![keys[1].clone()]);
+    assert!(!hidden.projects.contains(&keys[1]));
+    store.hide(&keys[1], false).unwrap();
+    let visible = store.load().unwrap();
+    assert_eq!(visible.projects.len(), 2);
+    assert_eq!(visible.favorites, vec![keys[1].clone()]);
+    store.set_favorite(&keys[1], false).unwrap();
+    drop(store);
+    assert!(Store::open(home, &db)
+        .unwrap()
+        .load()
+        .unwrap()
+        .favorites
+        .is_empty());
+}

@@ -35,6 +35,7 @@ pub struct Snapshot {
     pub recent: Vec<Entry>,
     pub hidden_memory: Vec<String>,
     pub removed: Vec<String>,
+    pub favorites: Vec<String>,
     pub warnings: Vec<String>,
     pub roots: Vec<String>,
     pub projects: BTreeSet<String>,
@@ -185,6 +186,7 @@ impl Store {
         let db = Connection::open(path)?;
         db.execute_batch("CREATE TABLE IF NOT EXISTS settings(name TEXT PRIMARY KEY,value INTEGER NOT NULL);
       CREATE TABLE IF NOT EXISTS projects(root TEXT PRIMARY KEY, owner TEXT NOT NULL);
+      CREATE TABLE IF NOT EXISTS favorite_projects(owner TEXT PRIMARY KEY);
       CREATE TABLE IF NOT EXISTS hidden(owner TEXT PRIMARY KEY);
       CREATE TABLE IF NOT EXISTS history(id INTEGER PRIMARY KEY,path TEXT NOT NULL,time INTEGER NOT NULL,body TEXT NOT NULL);
       CREATE TABLE IF NOT EXISTS hidden_memory(path TEXT PRIMARY KEY);
@@ -258,6 +260,15 @@ impl Store {
             self.db
                 .execute("DELETE FROM hidden_memory WHERE path=?1", [path])?;
         }
+        Ok(())
+    }
+    pub fn set_favorite(&self, key: &str, favorite: bool) -> Result<()> {
+        let sql = if favorite {
+            "INSERT OR IGNORE INTO favorite_projects SELECT owner FROM projects WHERE owner=?1"
+        } else {
+            "DELETE FROM favorite_projects WHERE owner=?1"
+        };
+        self.db.execute(sql, [key])?;
         Ok(())
     }
     pub fn hide(&mut self, key: &str, hidden: bool) -> Result<()> {
@@ -392,6 +403,11 @@ impl Store {
             personal_enabled,
             files,
             removed: removed.clone(),
+            favorites: self
+                .db
+                .prepare("SELECT owner FROM favorite_projects ORDER BY owner")?
+                .query_map([], |r| r.get(0))?
+                .collect::<rusqlite::Result<Vec<String>>>()?,
             warnings,
             projects: roots
                 .values()

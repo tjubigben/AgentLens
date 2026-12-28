@@ -146,6 +146,13 @@ const assert = require("node:assert/strict");
       ];
       window.snapshots = 0;
       const added = "/Users/demo/more";
+      const favorites = new Set();
+      const extraProjects = [];
+      window.addDemoProjects = () => {
+        extraProjects.push("/demo/alpha", "/demo/omega");
+        files.push(doc("AGENTS.md", "alpha", extraProjects[0]));
+        events["rules-changed"]({ payload: null });
+      };
       window.__TAURI_INTERNALS__ = {
         metadata: { currentWindow: { label: "main" } },
         transformCallback: (f) => {
@@ -177,7 +184,8 @@ const assert = require("node:assert/strict");
               personal_enabled: personal,
               hidden_memory: [...hiddenNotes],
               removed: hidden ? [root] : [],
-              projects: approved && !hidden ? [root] : [],
+              favorites: [...favorites],
+              projects: approved && !hidden ? [root, ...extraProjects] : [],
               roots: approved && !hidden ? [root] : [],
               warnings: [],
               sources,
@@ -252,6 +260,11 @@ const assert = require("node:assert/strict");
           if (cmd === "choose_project") {
             approved = true;
             return root;
+          }
+          if (cmd === "set_favorite") {
+            if (args.favorite) favorites.add(args.key);
+            else favorites.delete(args.key);
+            return;
           }
           if (cmd === "set_hidden") {
             if (args.key !== root) throw Error("wrong project");
@@ -335,7 +348,11 @@ const assert = require("node:assert/strict");
     await screen("home03");
     await page.getByText("查看项目及工作树").waitFor();
     await page.getByText("跨项目搜索与筛选").waitFor();
-    const hideButton = page.locator(".quick .hideShortcut");
+    assert.equal(await page.getByText("项目快捷入口").count(), 0);
+    assert.equal(await page.locator(".hub .sidebar .plink").count(), 0);
+    const visibleProject = page.locator(
+      ".projectEntry .plink, .classic .projectRow",
+    );
     const tooltip = page.getByRole("tooltip");
     async function verifyHint(button) {
       await tooltip.waitFor();
@@ -362,7 +379,7 @@ const assert = require("node:assert/strict");
       assert.equal(await page.locator("dialog[open]").count(), 0);
     }
     async function checkHiddenAndShow() {
-      await hideButton.waitFor({ state: "detached" });
+      await visibleProject.waitFor({ state: "detached" });
       assert.equal(await page.locator("dialog[open]").count(), 0);
       assert.equal(await tooltip.count(), 0);
       await click("已隐藏 1");
@@ -372,23 +389,16 @@ const assert = require("node:assert/strict");
         .waitFor();
       assert.equal(await page.locator("dialog .lucide-eye").count(), 1);
       await click("重新显示");
-      await hideButton.waitFor();
+      await visibleProject.waitFor();
     }
-    await hideButton.hover();
-    await verifyHint(hideButton);
-    await screen("shortcutHint");
-    await page.mouse.move(5, 5);
-    await tooltip.waitFor({ state: "detached" });
-    await hideButton.click();
-    await page.getByText("已隐藏 test", { exact: true }).waitFor();
-    await hideButton.waitFor({ state: "detached" });
-    assert.equal(await page.locator("dialog[open]").count(), 0);
-    assert.ok(
-      await page.getByRole("heading", { name: "资源总览" }).isVisible(),
-    );
     await click("项目管理");
-    await checkHiddenAndShow();
-    await page.locator(".quick .shortcut .plink").click();
+    await click("常用 0");
+    await page.getByText("暂无常用项目", { exact: true }).waitFor();
+    await click("全部 1");
+    await click("设为常用 test");
+    await click("常用 1");
+    await page.locator(".projectEntry .plink").click();
+    await click("全部 1");
     assert.equal(await page.locator(".catalog h1").innerText(), "test");
     const catalogHide = page.getByRole("button", {
       name: "隐藏",
@@ -401,6 +411,7 @@ const assert = require("node:assert/strict");
     await page.getByText("暂无项目", { exact: true }).waitFor();
     assert.equal(await page.locator(".table button").count(), 0);
     await checkHiddenAndShow();
+    await page.getByRole("button", { name: "取消常用 test" }).waitFor();
     assert.equal(await page.locator(".table button").count(), 4);
     await screen("projects03");
     await click("全部资源");
@@ -451,6 +462,13 @@ const assert = require("node:assert/strict");
     await page.mouse.move(5, 5);
     await tooltip.waitFor({ state: "detached" });
     await page.setViewportSize({ width: 980, height: 650 });
+    // Resize dismisses existing tooltips. Focus after the new layout settles.
+    await page.evaluate(
+      () =>
+        new Promise((resolve) =>
+          requestAnimationFrame(() => requestAnimationFrame(resolve)),
+        ),
+    );
     await hideNote.focus();
     await tooltip.waitFor();
     const hintBox = await tooltip.boundingBox();
@@ -494,7 +512,7 @@ const assert = require("node:assert/strict");
       const r = await page.locator(".ruleDock").boundingBox();
       assert.ok(m.width > 150 && Math.abs(m.x + m.width - r.x) < 1);
       assert.ok(await menu.getByText("规则", { exact: true }).isVisible());
-      assert.ok(await hideButton.isVisible());
+      assert.equal(await menu.locator(".plink").count(), 0);
       for (const sel of [
         ".classic header",
         ".classic .tabs",
@@ -524,6 +542,11 @@ const assert = require("node:assert/strict");
     assert.ok(!(await page.locator(".classic .sidebar").isVisible()));
     await checkMenu();
     await click("切换项目栏");
+    await click("常用 1");
+    await page.locator(".projectRow").waitFor();
+    await click("取消常用 test");
+    await page.locator(".projectRow").waitFor({ state: "detached" });
+    await click("全部 1");
     const treeHide = page.locator(".classic .hideProject");
     await treeHide.focus();
     await verifyHint(treeHide);
@@ -672,6 +695,51 @@ const assert = require("node:assert/strict");
     assert.ok(
       await heading.evaluate((el) => el.scrollWidth <= el.clientWidth + 1),
     );
+    await page.evaluate(() => window.addDemoProjects());
+    await page.getByRole("button", { name: "全部 3" }).waitFor();
+    const projectNames = () =>
+      page.locator(".projectEntry .plink span").allTextContents();
+    assert.deepEqual(await projectNames(), ["alpha", "omega", "test"]);
+    await click("设为常用 test");
+    await click("设为常用 omega");
+    await page.getByRole("button", { name: "常用 2" }).waitFor();
+    assert.deepEqual(await projectNames(), ["omega", "test", "alpha"]);
+    await click("常用 2");
+    assert.deepEqual(await projectNames(), ["omega", "test"]);
+    await page.locator(".projectQuery").fill("code/test");
+    assert.deepEqual(await projectNames(), ["test"]);
+    await page.locator(".projectQuery").fill("");
+    await page.getByRole("button", { name: "常用 2", pressed: true }).waitFor();
+    await page.evaluate(() =>
+      Promise.all(
+        document
+          .getAnimations()
+          .filter((a) => a.effect?.target?.closest(".projectFilter"))
+          .map((a) => a.finished),
+      ),
+    );
+    await screen("popularProjects");
+    await click("规则");
+    await click("退出搜索");
+    const treeNames = () => page.locator(".projectRow .clip").allTextContents();
+    assert.deepEqual(await treeNames(), ["omega", "test", "alpha"]);
+    await click("常用 2");
+    assert.deepEqual(await treeNames(), ["omega", "test"]);
+    await page.getByRole("button", { name: "常用 2", pressed: true }).waitFor();
+    await page.evaluate(() =>
+      Promise.all(
+        document
+          .getAnimations()
+          .filter((a) => a.effect?.target?.closest(".projectFilter"))
+          .map((a) => a.finished),
+      ),
+    );
+    await screen("popularRules");
+    await click("取消常用 omega");
+    await page.getByRole("button", { name: "常用 1" }).waitFor();
+    assert.deepEqual(await treeNames(), ["test"]);
+    await click("项目管理");
+    assert.deepEqual(await projectNames(), ["test", "alpha", "omega"]);
     await page.reload();
     await page.getByText("资源总览").waitFor();
     assert.deepEqual(errors, []);

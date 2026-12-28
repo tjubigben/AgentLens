@@ -17,6 +17,7 @@ export type Snapshot = {
   files: Doc[];
   roots: string[];
   projects: string[];
+  favorites: string[];
   removed: string[];
   warnings: string[];
 };
@@ -39,7 +40,14 @@ export const peers = (files: Doc[], d: Doc) =>
       (a, b) =>
         Number(b.root === b.key) - Number(a.root === a.key) || b.time - a.time,
     );
-export function group(files: Doc[], roots: string[]) {
+export function projectOrder(favorites: readonly string[]) {
+  const pinned = new Set(favorites);
+  return (a: string, b: string) =>
+    Number(pinned.has(b)) - Number(pinned.has(a)) ||
+    tail(a).localeCompare(tail(b), "zh-CN") ||
+    a.localeCompare(b);
+}
+export function group(files: Doc[], roots: string[], favorites: string[] = []) {
   const projects = new Map<string, Doc[]>();
   for (const d of files) {
     if (d.personal) continue;
@@ -59,9 +67,8 @@ export function group(files: Doc[], roots: string[]) {
     list.sort(
       (a, b) => dir(a).localeCompare(dir(b)) || a.rel.localeCompare(b.rel),
     );
-  return [...projects].sort(
-    ([a], [b]) => tail(a).localeCompare(tail(b), "zh-CN") || a.localeCompare(b),
-  );
+  const compare = projectOrder(favorites);
+  return [...projects].sort(([a], [b]) => compare(a, b));
 }
 export function chain(files: Doc[], target: Doc) {
   const dirs = new Map<string, Doc>();

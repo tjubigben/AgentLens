@@ -273,9 +273,6 @@
 .hub .nav.sel {
   font-weight: 600;
 }
-.hub .quick {
-  padding: 0 0 0 11px;
-}
 .hub .plink {
   height: 34px;
   font-size: 13px;
@@ -285,35 +282,6 @@
 .hub .plink svg {
   width: 15px;
   color: #8b9ab4;
-}
-.hub .shortcut {
-  display: flex;
-  align-items: center;
-  margin-bottom: 3px;
-}
-.hub .shortcut .plink {
-  flex: 1;
-  min-width: 0;
-  margin: 0;
-  padding-right: 4px;
-}
-.hub .hideShortcut {
-  width: 28px;
-  height: 28px;
-  flex: none;
-  color: #8292ad;
-}
-.hub .hideShortcut svg {
-  width: 15px;
-  height: 15px;
-}
-.hub .hideShortcut:hover,
-.hub .hideShortcut:focus-visible {
-  background: #e4ecff;
-  color: var(--blue);
-}
-.hub .quick small {
-  display: none;
 }
 .hub .profile {
   text-align: left;
@@ -922,6 +890,28 @@
 .hub .projectList {
   width: 235px;
 }
+.hub .projectEntry {
+  display: flex;
+  align-items: center;
+  gap: 2px;
+  margin-bottom: 3px;
+}
+.hub .projectEntry .plink {
+  min-width: 0;
+  flex: 1;
+  margin: 0;
+  gap: 6px;
+}
+.hub .projectList .projectQuery {
+  width: 100%;
+  min-width: 0;
+  padding: 7px 9px;
+  border: 1px solid var(--line);
+  background: var(--light);
+  border-radius: 7px;
+  font-size: 12px;
+  margin-bottom: 10px;
+}
 .hub .projectList h3 {
   margin: 6px 0 18px 12px;
 }
@@ -1072,7 +1062,7 @@
 .hub
   .fold
   .sidebar
-  :is(.nav span, small, h6, .quick, .profile span + span, .brand strong) {
+  :is(.nav span, small, h6, .profile span + span, .brand strong) {
   display: none;
 }
 .hub .fold .sidebar :is(.nav, .brand, .profile) {
@@ -1120,9 +1110,7 @@
   .hub .nav {
     padding: 0 9px;
   }
-  .hub .quick {
-    padding-left: 0;
-  }
+
 }
 
 @media (min-width: 861px) and (max-height: 850px) {
@@ -1322,15 +1310,6 @@
   overflow: auto;
   min-height: 0;
 }
-.hub .fold .sidebar .quick {
-  display: none;
-}
-.hub .sidebar .quick h6 {
-  margin: 20px 0 8px 3px;
-}
-.hub .sidebar nav .quick .plink {
-  padding-left: 3px;
-}
 .hub .projectList .plink {
   max-width: 100%;
 }
@@ -1518,8 +1497,7 @@
   .hub .sidebar .profile {
     padding-block: 12px;
   }
-  .hub .sidebar h6,
-  .hub .sidebar .quick h6 {
+  .hub .sidebar h6 {
     margin-block: 16px 6px;
   }
   .hub .sidebar .nav:not(.explained) {
@@ -1534,12 +1512,10 @@
     padding-block: 7px;
     margin-top: 2px;
   }
-  .hub .sidebar h6,
-  .hub .sidebar .quick h6 {
+  .hub .sidebar h6 {
     margin-block: 9px 4px;
   }
-  .hub .sidebar .nav:not(.explained),
-  .hub .sidebar .plink {
+  .hub .sidebar .nav:not(.explained) {
     height: 30px;
   }
   .hub .sidebar .nav.explained {

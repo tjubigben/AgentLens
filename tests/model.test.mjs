@@ -74,3 +74,12 @@ test("generic project ordering and duplicate names", () => {
     [c.key, b.key, a.key],
   );
 });
+
+test("favorites order by project key across empty projects and linked worktrees", () => {
+  const linked = rule("/trees/w", "AGENTS.md", "linked", "/b/demo");
+  const roots = ["/a/demo", "/b/demo", "/c/zero", "/z/alpha"];
+  const result = group([personal, linked], roots, ["/b/demo", "/c/zero"]);
+  assert.deepEqual(result.map(([k]) => k), ["/b/demo", "/c/zero", "/z/alpha", "/a/demo"]);
+  assert.deepEqual(result[0][1], [linked]);
+  assert.deepEqual(group([linked], roots).map(([k]) => k), ["/z/alpha", "/a/demo", "/b/demo", "/c/zero"]);
+});

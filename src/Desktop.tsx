@@ -1,6 +1,8 @@
+import { FavoriteButton, ProjectFilter } from "./ProjectFavorites";
 import { useEffect, useState, useMemo, useRef, ReactNode } from "react";
 import { invoke } from "@tauri-apps/api/core";
 import {
+  Star,
   Layers,
   PanelLeft,
   Search,
@@ -32,7 +34,7 @@ import {
   FolderOpen,
 } from "lucide-react";
 import type { Doc, Snapshot } from "./model";
-import { tail, short, when, size } from "./model";
+import { tail, short, when, size, projectOrder } from "./model";
 import {
   type Scope,
   scopeNames,
@@ -66,6 +68,7 @@ type Props = {
   reload: () => Promise<unknown>;
   info: () => void;
   add: () => void;
+  toggleFavorite: (key: string) => void;
   hideProject: (k: string) => void;
   showHidden: () => void;
   scan: boolean;
@@ -240,6 +243,9 @@ export function Desktop(props: Props) {
   }
   const [memory, edit] = useState<{ item?: Item; history?: boolean }>();
   const shown = useMemo(() => resources(data), [data]);
+  const [onlyFavorites, setOnlyFavorites] = useState(false);
+  const [projectQuery, setProjectQuery] = useState("");
+  const compare = useMemo(() => projectOrder(data.favorites), [data.favorites]);
   const ps = useMemo(
     () =>
       data.projects
@@ -247,17 +253,22 @@ export function Desktop(props: Props) {
           key,
           count: shown.filter((x) => x.key === key).length,
         }))
-        .sort((a, b) => b.count - a.count || a.key.localeCompare(b.key)),
-    [shown, data],
+        .sort((a, b) => compare(a.key, b.key)),
+    [shown, data, compare],
   );
   useEffect(() => {
     if (project && !data.projects.includes(project)) P("");
   }, [data.projects, project]);
   const dups = useMemo(() => duplicates(shown), [shown]);
   const stamp = useMemo(() => new Date().toTimeString().slice(0, 5), [data]);
+  const favorites = ps.filter((p) => data.favorites.includes(p.key));
+  const needle = projectQuery.trim().toLowerCase();
+  const displayed = (onlyFavorites ? favorites : ps).filter((p) =>
+    p.key.toLowerCase().includes(needle),
+  );
   const tree = page === "projects",
     context = tree
-      ? ps.find((p) => p.key === project)?.key || ps[0]?.key || ""
+      ? displayed.find((p) => p.key === project)?.key || displayed[0]?.key || ""
       : project;
   const target = shown.filter(
     (r) =>
@@ -285,6 +296,10 @@ export function Desktop(props: Props) {
   );
   const main = useRef<HTMLElement>(null);
   function go(t: Page, key = "", rid = "", f = "") {
+    if (page !== "projects" || t !== "projects") {
+      setOnlyFavorites(false);
+      setProjectQuery("");
+    }
     props.go(t);
     Q("");
     P(key);
@@ -604,7 +619,34 @@ export function Desktop(props: Props) {
             <h3>
               项目管理 <small>{ps.length}</small>
             </h3>
-            {ps.map(projectLink)}
+            <input
+              type="search"
+              className="projectQuery"
+              aria-label="搜索项目名称或路径"
+              placeholder="搜索名称或路径"
+              value={projectQuery}
+              onChange={(e) => setProjectQuery(e.target.value)}
+            />
+            <ProjectFilter
+              total={ps.length}
+              count={favorites.length}
+              only={onlyFavorites}
+              change={setOnlyFavorites}
+            />
+            {displayed.map((x) => (
+              <div className="projectEntry" key={x.key}>
+                {projectLink(x)}
+                <FavoriteButton
+                  project={x.key}
+                  selected={data.favorites.includes(x.key)}
+                  disabled={loading}
+                  toggle={(key) => {
+                    P(context);
+                    props.toggleFavorite(key);
+                  }}
+                />
+              </div>
+            ))}
             <button className="btn full" disabled={loading} onClick={add}>
               <Plus />
               添加项目
@@ -618,10 +660,23 @@ export function Desktop(props: Props) {
         )}
         <div className="page" key={context}>
           <Heading
-            title={tree ? (context ? tail(context) : "暂无项目") : "全部资源"}
+            title={
+              tree
+                ? context
+                  ? tail(context)
+                  : needle
+                    ? "没有匹配的项目"
+                    : onlyFavorites
+                      ? "暂无常用项目"
+                      : "暂无项目"
+                : "全部资源"
+            }
             sub={
               tree
-                ? short(context) || "选择本地项目或通过全局扫描导入。"
+                ? short(context) ||
+                  (needle || onlyFavorites
+                    ? ""
+                    : "选择本地项目或通过全局扫描导入。")
                 : "跨项目和个人来源搜索规则、记忆、Skills 和 MCP 服务"
             }
           >
@@ -635,7 +690,23 @@ export function Desktop(props: Props) {
               />
             )}
           </Heading>
-          {tree && !context ? (
+          {tree && !context && (needle || onlyFavorites) ? (
+            <section className="panel empty">
+              <Star size={26} />
+              {needle
+                ? "请尝试其他名称或路径。"
+                : "在全部项目中点击星标，即可将项目设为常用。"}
+              <button
+                className="btn"
+                onClick={() => {
+                  setOnlyFavorites(false);
+                  setProjectQuery("");
+                }}
+              >
+                显示全部项目
+              </button>
+            </section>
+          ) : tree && !context ? (
             <section className="panel empty">
               <FolderOpen />
               {data.removed.length
@@ -1120,25 +1191,6 @@ export function Desktop(props: Props) {
                   shown.filter((x) => x.kind === k).length,
                 ),
               )}
-              <div className="quick">
-                <h6>项目快捷入口</h6>
-                {ps.slice(0, 4).map((x) => (
-                  <div key={x.key} className="shortcut">
-                    {projectLink(x)}
-                    <HideProjectButton
-                      project={x.key}
-                      data={data}
-                      variant="shortcut"
-                      disabled={loading}
-                      onHide={props.hideProject}
-                    />
-                  </div>
-                ))}
-                <button className="plink" disabled={loading} onClick={add}>
-                  <Plus />
-                  添加项目
-                </button>
-              </div>
             </nav>
             <div className="spacer" />
             {nav("history", "修改历史", History)}

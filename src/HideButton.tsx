@@ -6,13 +6,12 @@ import { short, tail, type Snapshot } from "./model";
 type ProjectProps = {
   project: string;
   data: Snapshot;
-  variant: "shortcut" | "tree" | "catalog";
+  variant: "tree" | "catalog";
   disabled: boolean;
   onHide: (key: string) => void;
 };
 
 const styles = {
-  shortcut: "hideShortcut",
   tree: "hideProject",
   catalog: "btn",
 };

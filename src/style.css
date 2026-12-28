@@ -1333,6 +1333,42 @@ small {
     margin-right: auto;
   }
 }
+.projectFilter {
+  display: flex;
+  border-radius: 8px;
+  background: #f0f3fa;
+  padding: 3px;
+  margin-bottom: 10px;
+}
+.classic .projectFilter {
+  margin-inline: 6px;
+}
+.projectFilter button {
+  flex: 1;
+  height: 28px;
+  font-size: 12px;
+  font-weight: 500;
+  color: #5b6983;
+  white-space: nowrap;
+}
+.projectFilter button[aria-pressed="true"] {
+  background: white;
+  box-shadow: 0 1px 3px #1c34531a;
+  color: var(--blue);
+}
+.projectStar {
+  flex: none;
+  width: 27px;
+  height: 30px;
+  color: #8493af;
+}
+.projectStar[aria-pressed="true"],
+.projectStar:hover {
+  color: #d68d0d;
+}
+.projectStar:hover {
+  background: #fff6df;
+}
 .classic .projectRow {
   display: flex;
   align-items: center;

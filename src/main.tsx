@@ -1,3 +1,4 @@
+import { FavoriteButton, ProjectFilter } from "./ProjectFavorites";
 import React, { useEffect, useState, useRef, useMemo, ReactNode } from "react";
 import { createRoot } from "react-dom/client";
 import { invoke } from "@tauri-apps/api/core";
@@ -90,6 +91,7 @@ const empty: Snapshot = {
   removed: [],
   roots: [],
   projects: [],
+  favorites: [],
 };
 function highlight(s: string, q: string) {
   const i = s.toLowerCase().indexOf(q.toLowerCase());
@@ -121,6 +123,8 @@ function App() {
     [busy, setBusy] = useState(false);
   const [current, setCurrent] = useState(""),
     [targetPath, setTarget] = useState("");
+  const [onlyFavorites, setOnlyFavorites] = useState(false);
+  const favoriteRevision = useRef(0);
   const [expanded, setExpanded] = useState(new Set<string>()),
     [collapsed, collapse] = useState(false),
     [focus, setFocus] = useState(false);
@@ -150,9 +154,11 @@ function App() {
     [data, drafts],
   );
   const groups = useMemo(
-    () => group(files, data.projects),
-    [files, data.projects],
+    () => group(files, data.projects, data.favorites),
+    [files, data.projects, data.favorites],
   );
+  const favoriteGroups = groups.filter(([key]) => data.favorites.includes(key));
+  const treeGroups = onlyFavorites ? favoriteGroups : groups;
   const visibleFiles = groups.flatMap(([, list]) => list);
   const global = files.filter((f) => f.personal);
   const first = visibleFiles[0] || global[0];
@@ -186,6 +192,7 @@ function App() {
     }
   }
   function select(f: Doc, keep = false, at = 0) {
+    if (!f.personal && !data.favorites.includes(f.key)) setOnlyFavorites(false);
     setCurrent(f.path);
     if (!keep) setTarget(f.path);
     setExpanded((old) => new Set(old).add(f.key));
@@ -204,9 +211,16 @@ function App() {
     const id = ++seq.current;
     setLoading(true);
     try {
+      const revision = favoriteRevision.current;
       const s = await invoke<Snapshot>("snapshot");
       if (id !== seq.current) return;
-      setData({ ...empty, ...s });
+      // A filesystem refresh can finish after a star was changed.
+      const staleFavorites = revision !== favoriteRevision.current;
+      setData((prev) => ({
+        ...empty,
+        ...s,
+        favorites: staleFavorites ? prev.favorites : s.favorites,
+      }));
       const next = key
         ? s.files.find((f) => f.key === key && f.root === key) ||
           s.files.find((f) => f.key === key)
@@ -216,8 +230,9 @@ function App() {
         select(next);
       } else if (opening.current) {
         const initial =
-          group(s.files, s.projects).flatMap(([, list]) => list)[0] ||
-          s.files.find((f) => f.personal);
+          group(s.files, s.projects, s.favorites).flatMap(
+            ([, list]) => list,
+          )[0] || s.files.find((f) => f.personal);
         if (initial) select(initial);
       }
       opening.current = false;
@@ -343,6 +358,19 @@ function App() {
       await reload();
     });
   }
+  function toggleFavorite(key: string) {
+    action(async () => {
+      const favorite = !data.favorites.includes(key);
+      await invoke("set_favorite", { key, favorite });
+      favoriteRevision.current++;
+      setData((prev) => ({
+        ...prev,
+        favorites: favorite
+          ? [...new Set([...prev.favorites, key])]
+          : prev.favorites.filter((k) => k !== key),
+      }));
+    });
+  }
   function hideProject(key: string) {
     hide(key, true);
   }
@@ -456,7 +484,18 @@ function App() {
               </button>
             )}
           </div>
-          {groups.map(([key, list]) => {
+          <ProjectFilter
+            total={groups.length}
+            count={favoriteGroups.length}
+            only={onlyFavorites}
+            change={setOnlyFavorites}
+          />
+          {onlyFavorites && !treeGroups.length && (
+            <small className="missing">
+              暂无常用项目，切换到「全部」点击星标即可添加。
+            </small>
+          )}
+          {treeGroups.map(([key, list]) => {
             const open = expanded.has(key),
               duplicate = groups.some(
                 ([k]) => k !== key && tail(k) === tail(key),
@@ -489,6 +528,12 @@ function App() {
                     <span className="clip">{title}</span>
                     <small>{list.length}</small>
                   </button>
+                  <FavoriteButton
+                    project={key}
+                    selected={data.favorites.includes(key)}
+                    disabled={loading || busy}
+                    toggle={toggleFavorite}
+                  />
                   <HideProjectButton
                     project={key}
                     data={data}
@@ -976,7 +1021,7 @@ function App() {
           <p>
             按导入范围读取本地资源，Skills 和 MCP 仅供查看。载入个人规则后会读取
             ~/.codex 下的 AGENTS.md 和
-            AGENTS.override.md，可在侧栏停用。项目选择、隐藏状态和保存前的原文保存在本机
+            AGENTS.override.md，可在侧栏停用。项目选择、常用标记、隐藏状态和保存前的原文保存在本机
             SQLite。隐藏项目后仍保留历史。
           </p>
           <h3>预计加载顺序</h3>
@@ -1003,6 +1048,7 @@ function App() {
         updateSources={(sources) => setData((prev) => ({ ...prev, sources }))}
         info={() => show({ type: "info" })}
         add={add}
+        toggleFavorite={toggleFavorite}
         hideProject={hideProject}
         showHidden={() => show({ type: "hiddenProjects" })}
         scan={scan}
